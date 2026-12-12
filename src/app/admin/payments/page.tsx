@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PageHeader, Card, DataTable, EmptyRow, TableActions } from "@/components/admin/admin-ui";
+import { Guide } from "@/components/admin/guide";
 import { StatusBadge } from "@/components/ui/badges";
 import { PaymentVerify } from "@/components/admin/payment-verify";
 import { prisma } from "@/lib/prisma";
@@ -36,6 +37,15 @@ export default async function AdminPaymentsPage() {
         title="Pembayaran"
         subtitle="Verifikasi pembayaran manual dan pantau status seluruh transaksi."
       />
+
+      <Guide title="Petunjuk verifikasi pembayaran">
+        <ul>
+          <li>Bukti transfer pelanggan muncul di bagian <strong>Menunggu Verifikasi</strong>.</li>
+          <li>Klik <strong>Lihat Bukti</strong>, lalu <strong>Verifikasi</strong> (menandai pesanan Pembayaran Terverifikasi dan mengalokasikan stok) atau <strong>Tolak</strong>.</li>
+          <li>Pembayaran gateway (Midtrans) diverifikasi otomatis lewat webhook.</li>
+          <li>Metode dan rekening diatur di Settings &gt; Pengaturan Pembayaran.</li>
+        </ul>
+      </Guide>
 
       <Card title={`Menunggu Verifikasi (${awaiting.length})`} className="mb-6">
         {awaiting.length === 0 ? (

@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { PageHeader, Card, DataTable, EmptyRow } from "@/components/admin/admin-ui";
+import { Guide } from "@/components/admin/guide";
 import { StatusBadge } from "@/components/ui/badges";
 import { ProductActions } from "@/components/admin/product-actions";
 import { ProductDialog } from "@/components/admin/product-form";
@@ -18,12 +19,20 @@ export default async function AdminProductsPage() {
   return (
     <div>
       <PageHeader
-        title="Products"
-        subtitle="CRUD produk, kategori, koleksi, warna, SKU, foto, HPP, harga, promo, berat, SEO, dan status."
+        title="Daftar Produk"
+        subtitle="Tambah, edit, dan hapus produk beserta varian warna, foto, harga, dan status."
         action={
           <ProductDialog mode="create" categories={categories} collections={collections} />
         }
       />
+      <Guide title="Petunjuk pengelolaan Produk">
+        <ul>
+          <li>Produk berstatus <strong>Published</strong> tampil di katalog <strong>Explore</strong> dan Home.</li>
+          <li>Setiap produk membutuhkan minimal satu varian warna (SKU unik) dan minimal satu foto bila akan dipublikasikan.</li>
+          <li>Atur harga jual, promo (harus lebih kecil dari harga normal), berat, dan HPP untuk perhitungan laba.</li>
+          <li>Gunakan submenu <strong>Persediaan</strong> dan <strong>Modal Persediaan Awal</strong> di sidebar untuk mengelola stok.</li>
+        </ul>
+      </Guide>
 
       <Card>
         <DataTable head={["Foto", "Kode", "Nama", "Harga", "Warna (SKU)", "Status", "Aksi"]}>

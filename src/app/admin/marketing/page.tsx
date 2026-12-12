@@ -1,4 +1,5 @@
 import { PageHeader, Card, DataTable, EmptyRow, KpiCard } from "@/components/admin/admin-ui";
+import { Guide } from "@/components/admin/guide";
 import { StatusBadge } from "@/components/ui/badges";
 import { VoucherManager } from "@/components/admin/voucher-manager";
 import { CampaignManager } from "@/components/admin/campaign-manager";
@@ -20,8 +21,15 @@ export default async function AdminMarketingPage() {
     <div>
       <PageHeader
         title="Marketing"
-        subtitle="Kelola campaign dan voucher, pantau waitlist, restock, content calendar, dan analytics dari data pesanan."
+        subtitle="Kelola campaign dan voucher, pantau waitlist dan restock."
       />
+      <Guide title="Petunjuk pengelolaan Marketing">
+        <ul>
+          <li><strong>Voucher</strong> dipakai pelanggan di Shopping Bag/Checkout. Atur kode, tipe (persen/nominal), kuota, dan masa berlaku.</li>
+          <li><strong>Campaign</strong> mencatat periode promosi internal (tidak tampil otomatis tanpa carousel).</li>
+          <li><strong>Waitlist</strong> berisi email pelanggan yang menunggu restock; notifikasi dikirim otomatis saat stok kembali.</li>
+        </ul>
+      </Guide>
 
       <div className="space-y-6">
         <VoucherManager vouchers={vouchers} />

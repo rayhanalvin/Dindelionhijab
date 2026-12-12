@@ -3,18 +3,25 @@
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 
+/**
+ * Dialog/modal responsif. Tinggi dibatasi sekitar 90% viewport dengan area isi
+ * yang dapat digulir vertical, sehingga judul dan tombol tetap terjangkau dan
+ * modal tidak terpotong pada desktop, tablet, maupun ponsel (Bab 9).
+ */
 export function Dialog({
   open,
   onClose,
   title,
   children,
   footer,
+  size = "md",
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
+  size?: "sm" | "md" | "lg" | "xl";
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -25,10 +32,23 @@ export function Dialog({
     };
     document.addEventListener("keydown", onKey);
     panelRef.current?.focus();
-    return () => document.removeEventListener("keydown", onKey);
+    // Cegah gulir latar saat dialog terbuka.
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
   }, [open, onClose]);
 
   if (!open) return null;
+
+  const maxWidth = {
+    sm: "max-w-sm",
+    md: "max-w-md",
+    lg: "max-w-2xl",
+    xl: "max-w-4xl",
+  }[size];
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
@@ -44,9 +64,9 @@ export function Dialog({
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className="card relative z-10 w-full max-w-md p-6"
+        className={`card relative z-10 flex max-h-[90vh] w-full flex-col p-0 ${maxWidth}`}
       >
-        <div className="mb-4 flex items-start justify-between gap-4">
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-plum-100 p-5">
           <h3>{title}</h3>
           <button
             type="button"
@@ -57,8 +77,14 @@ export function Dialog({
             <X aria-hidden="true" size={20} />
           </button>
         </div>
-        <div className="text-sm text-cocoa-600">{children}</div>
-        {footer ? <div className="mt-6 flex justify-end gap-3">{footer}</div> : null}
+        <div className="min-h-0 flex-1 overflow-y-auto p-5 text-sm text-cocoa-600">
+          {children}
+        </div>
+        {footer ? (
+          <div className="flex shrink-0 justify-end gap-3 border-t border-plum-100 p-5">
+            {footer}
+          </div>
+        ) : null}
       </div>
     </div>
   );

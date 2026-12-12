@@ -1,9 +1,10 @@
 import { PageHeader, Card, DataTable, EmptyRow } from "@/components/admin/admin-ui";
+import { Guide } from "@/components/admin/guide";
 import { StatusBadge } from "@/components/ui/badges";
 import { OrderActions } from "@/components/admin/order-actions";
 import { adminOrders } from "@/lib/admin-queries";
 import { formatDateShort, formatRupiah } from "@/lib/format";
-import { CHANNEL_LABEL, ORDER_STATUS_LABEL } from "@/lib/types";
+import { CHANNEL_LABEL, orderStatusLabel } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -14,8 +15,16 @@ export default async function AdminOrdersPage() {
     <div>
       <PageHeader
         title="Orders"
-        subtitle="Kelola pesanan, pembayaran, pengiriman, retur, refund, invoice, packing list, dan label."
+        subtitle="Kelola tahapan pesanan, pembayaran, pengiriman, retur, dan refund."
       />
+      <Guide title="Petunjuk pengelolaan Orders">
+        <ul>
+          <li>Ubah tahapan pesanan lewat tombol <strong>Ubah Status</strong> pada tiap baris.</li>
+          <li>Tahapan: Pesanan Dibuat, Menunggu Pembayaran, Pembayaran Terverifikasi, Diproses, Dikemas, Dikirim/Siap Diambil, Diterima/Sudah Diambil, Selesai.</li>
+          <li>Setiap perubahan otomatis muncul pada timeline pelanggan dan mengirim notifikasi.</li>
+          <li>Pesanan dengan metode Ambil di Toko memakai label Siap Diambil / Sudah Diambil.</li>
+        </ul>
+      </Guide>
 
       <Card>
         <DataTable head={["Nomor", "Penerima", "Kanal", "Status", "Total", "Dibuat", "Aksi"]}>
@@ -26,10 +35,13 @@ export default async function AdminOrdersPage() {
               <tr key={order.id}>
                 <td className="px-3 py-3 font-mono text-xs">{order.orderNumber}</td>
                 <td className="px-3 py-3">{order.recipientName}</td>
-                <td className="px-3 py-3">{CHANNEL_LABEL[order.channel]}</td>
+                <td className="px-3 py-3">
+                  {CHANNEL_LABEL[order.channel]}
+                  {order.fulfillment === "PICKUP" ? " - Ambil di Toko" : ""}
+                </td>
                 <td className="px-3 py-3">
                   <StatusBadge
-                    label={ORDER_STATUS_LABEL[order.status]}
+                    label={orderStatusLabel(order.status, order.fulfillment)}
                     tone={
                       order.status === "CANCELLED" || order.status === "REFUNDED"
                         ? "error"
@@ -51,12 +63,6 @@ export default async function AdminOrdersPage() {
           )}
         </DataTable>
       </Card>
-
-      <p className="mt-4 text-xs text-cocoa-500">
-        Perpindahan status hanya mengikuti urutan Pending Payment sampai Completed.
-        Admin tidak dapat melompati status. Pesanan manual mengurangi stok saat
-        disimpan sebagai Paid. Refund penuh dilakukan dari pesanan yang sudah Paid.
-      </p>
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { Menu, ShoppingBag, User, X, Search, Package, ChevronDown, Layers, Sparkles, ListTree } from "lucide-react";
+import { Menu, ShoppingBag, User, X, Package, ChevronDown, Layers, Sparkles, ListTree } from "lucide-react";
 import { useSession } from "@/lib/session";
 import { useBag } from "@/lib/bag";
 import { AccountMenu } from "@/components/layout/account-menu";
@@ -167,13 +167,6 @@ export function SiteHeader({ announcement = "" }: { announcement?: string }) {
           </nav>
 
           <div className="flex items-center gap-3">
-            <Link
-              href="/explore"
-              aria-label="Cari produk"
-              className="hidden rounded-[8px] p-2 text-cocoa-600 transition-colors hover:bg-plum-50 sm:block"
-            >
-              <Search aria-hidden="true" size={20} />
-            </Link>
             {user ? (
               <>
                 <Link

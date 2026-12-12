@@ -4,6 +4,7 @@ import { useState } from "react";
 import { BadgeCheck, MailWarning } from "lucide-react";
 import { Field, FormError, SubmitRow, useFormSubmit } from "@/components/auth/auth-form";
 import { StatusBadge } from "@/components/ui/badges";
+import { AvatarUploader } from "@/components/account/avatar-uploader";
 import { showToast } from "@/components/ui/toast";
 import { useSession } from "@/lib/session";
 
@@ -82,6 +83,14 @@ export default function ProfilPage() {
 
   return (
     <div className="space-y-6">
+      <div className="card p-6">
+        <h2 className="text-xl">Foto Profil</h2>
+        <p className="mt-1 mb-4 text-sm text-cocoa-600">
+          Foto ini tampil di samping namamu pada navbar dan menu akun.
+        </p>
+        <AvatarUploader />
+      </div>
+
       <div className="card p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <h2 className="text-xl">Status Email</h2>

@@ -1,18 +1,51 @@
 import { Check } from "lucide-react";
 import type { OrderView } from "@/lib/types";
-import { ORDER_STATUS_FLOW, ORDER_STATUS_LABEL, ORDER_STATUS_DESCRIPTION } from "@/lib/types";
+import { ORDER_STATUS_FLOW, ORDER_STATUS_DESCRIPTION, orderStatusLabel } from "@/lib/types";
 import { formatDateTime } from "@/lib/format";
 
 export function OrderTimeline({ order }: { order: OrderView }) {
   const currentIndex = ORDER_STATUS_FLOW.indexOf(order.status);
   const isFinalOther = order.status === "CANCELLED" || order.status === "REFUNDED";
-  const eventByStatus = new Map((order.events ?? []).map((e) => [e.status, e]));
+  const events = order.events ?? [];
+  const eventByStatus = new Map(events.map((e) => [e.status, e]));
+  const label = (s: OrderView["status"]) => orderStatusLabel(s, order.fulfillment);
+
+  // Timeline dari riwayat tahapan yang tercatat (tanggal, waktu, keterangan).
+  if (events.length > 0) {
+    return (
+      <ol className="relative space-y-6 border-l border-plum-100 pl-6">
+        {events.map((event) => {
+          const desc =
+            event.status in ORDER_STATUS_DESCRIPTION
+              ? ORDER_STATUS_DESCRIPTION[event.status as OrderView["status"]]
+              : "";
+          return (
+            <li key={event.id} className="relative">
+              <span className="absolute -left-[31px] flex h-5 w-5 items-center justify-center rounded-full border border-plum-600 bg-plum-600 text-cream">
+                <Check aria-hidden="true" size={12} />
+              </span>
+              <p className="text-sm font-medium text-cocoa-800">{event.label}</p>
+              <p className="text-xs text-cocoa-500">{formatDateTime(event.createdAt)}</p>
+              {desc ? <p className="text-xs text-cocoa-500">{desc}</p> : null}
+              {event.note ? <p className="mt-1 text-xs text-cocoa-600">{event.note}</p> : null}
+              {event.resi ? (
+                <p className="mt-1 text-xs text-cocoa-600">
+                  Resi {event.resi}
+                  {event.courier ? ` (${event.courier})` : ""}
+                </p>
+              ) : null}
+            </li>
+          );
+        })}
+      </ol>
+    );
+  }
 
   if (isFinalOther) {
     return (
       <div>
         <p className="rounded-[8px] border border-[#a83b3b]/30 bg-[#a83b3b]/5 px-3 py-2 text-sm text-[#8a3131]">
-          {ORDER_STATUS_LABEL[order.status]}: {ORDER_STATUS_DESCRIPTION[order.status]}
+          {label(order.status)}: {ORDER_STATUS_DESCRIPTION[order.status]}
         </p>
         {(order.events ?? []).length > 0 ? (
           <ol className="mt-4 space-y-3 text-sm text-cocoa-600">
@@ -61,7 +94,7 @@ export function OrderTimeline({ order }: { order: OrderView }) {
                 done ? "text-cocoa-800" : "text-cocoa-500"
               }`}
             >
-              {ORDER_STATUS_LABEL[status]}
+              {label(status)}
             </p>
             <p className="text-xs text-cocoa-500">{ORDER_STATUS_DESCRIPTION[status]}</p>
             {done && event ? (

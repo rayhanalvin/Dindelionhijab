@@ -1,7 +1,34 @@
 # Panduan Google OAuth Dindelion Hijab
 
-Error **"Access Blocked"** atau **400: redirect_uri_mismatch** berasal dari
-konfigurasi Google Cloud Console, bukan dari kode. Ikuti langkah berikut.
+Error berikut berasal dari konfigurasi Google Cloud Console / environment, bukan
+dari kode aplikasi. Ikuti langkah berikut sesuai jenis error.
+
+## Error "401: invalid_client — The OAuth client was not found"
+
+Ini berarti **Client ID yang dipakai tidak dikenali Google**. Penyebab umum dan
+solusinya:
+
+1. **Client ID salah ketik / tidak lengkap.** Salin ulang dari Google Cloud
+   Console → Credentials → OAuth 2.0 Client ID. Nilai harus berakhiran
+   `.apps.googleusercontent.com`. Perhatikan: Client ID ≠ Client Secret.
+2. **Client Secret salah pasangan.** Ambil ulang pasangan dari Client ID yang
+   sama. Jangan mencampur Client ID dari satu project dengan Secret dari project lain.
+3. **Project Google Cloud yang salah.** Pastikan Client ID berasal dari project
+   yang benar (mis. project Dindelion).
+4. **Client ID dihapus / dibuat ulang.** Bila OAuth client pernah dihapus,
+   Client ID lama tidak berlaku lagi. Buat Client ID baru lalu perbarui
+   `AUTH_GOOGLE_ID` dan `AUTH_GOOGLE_SECRET` di Vercel.
+5. **Nilai tertukar di Vercel** (Client ID diisi ke Secret, atau sebaliknya).
+6. **Variabel hanya diisi untuk Preview, bukan Production.** Pastikan di-scope
+   ke **Production**, lalu **Redeploy**.
+
+Cara cek cepat di log: buka Vercel → Runtime Logs, cari baris `[auth]` /
+`invalid_client`. Nilai `AUTH_GOOGLE_ID` yang dipakai akan terlihat; bandingkan
+dengan Console.
+
+## Error "Access Blocked" atau 400: redirect_uri_mismatch
+
+Berarti OAuth Consent Screen / Redirect URI belum benar. Lihat langkah di bawah.
 
 ## 1. Environment Variables di Vercel
 
@@ -12,8 +39,9 @@ Buka Vercel → Project → Settings → Environment Variables (Production),
 - `AUTH_URL` — **kosongkan** agar Auth.js memakai domain produksi Vercel
   otomatis. Isi hanya bila memakai domain sendiri seperti
   `https://dindelionhijab.com`. **Jangan** `http://localhost:3000`.
-- `AUTH_GOOGLE_ID` — Client ID dari Google Cloud Console.
-- `AUTH_GOOGLE_SECRET` — Client Secret dari Google Cloud Console.
+- `AUTH_GOOGLE_ID` — Client ID dari Google Cloud Console (berakhiran
+  `.apps.googleusercontent.com`).
+- `AUTH_GOOGLE_SECRET` — Client Secret dari pasangan Client ID yang sama.
 - `NEXT_PUBLIC_APP_URL` — `https://<domain-produksi>` (untuk metadata dan sitemap).
 
 Setelah mengubah variabel, **Redeploy** agar nilai baru dipakai.

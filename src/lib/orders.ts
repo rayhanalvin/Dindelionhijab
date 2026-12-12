@@ -57,7 +57,9 @@ export async function createOrder(
           }
         }
 
-        const total = Math.max(0, subtotal - discount + input.shippingFee);
+        const isPickup = input.fulfillment === "PICKUP";
+        const shippingFee = isPickup ? 0 : input.shippingFee;
+        const total = Math.max(0, subtotal - discount + shippingFee);
         const orderNumber = generateOrderNumber();
 
         const order = await tx.order.create({
@@ -66,9 +68,10 @@ export async function createOrder(
             userId,
             channel: "WEBSITE",
             status: "PENDING_PAYMENT",
+            fulfillment: input.fulfillment,
             subtotal,
             discount,
-            shippingFee: input.shippingFee,
+            shippingFee,
             total,
             recipientName: input.recipientName,
             whatsapp: input.whatsapp,
@@ -76,8 +79,8 @@ export async function createOrder(
             city: input.city,
             postalCode: input.postalCode,
             fullAddress: input.fullAddress,
-            courier: input.courier,
-            courierService: input.courierService,
+            courier: isPickup ? null : input.courier,
+            courierService: isPickup ? null : input.courierService,
             note: input.note || null,
             voucherCode: appliedCode,
             paymentDueAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
@@ -93,9 +96,9 @@ export async function createOrder(
                 lineTotal: l.unitPrice * l.qty,
               })),
             },
-            shipment: {
-              create: { courier: input.courier, service: input.courierService },
-            },
+            shipment: isPickup
+              ? undefined
+              : { create: { courier: input.courier, service: input.courierService } },
           },
         });
 

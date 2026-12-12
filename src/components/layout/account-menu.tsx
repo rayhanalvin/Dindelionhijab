@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDown, Settings, LogOut, User as UserIcon } from "lucide-react";
+import { ChevronDown, Settings, LogOut } from "lucide-react";
 import { useSession } from "@/lib/session";
+import { Avatar } from "@/components/ui/avatar";
 import { showToast } from "@/components/ui/toast";
 
 /**
@@ -57,9 +58,7 @@ export function AccountMenu({
           compact ? "pl-2" : "pl-3"
         }`}
       >
-        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-plum-100 text-plum-700">
-          <UserIcon aria-hidden="true" size={16} />
-        </span>
+        <Avatar src={user.image} name={user.name} username={user.username} size={28} />
         <span className="hidden max-w-[10rem] truncate font-medium sm:inline">{displayName}</span>
         <ChevronDown aria-hidden="true" size={14} className={open ? "rotate-180 transition-transform" : "transition-transform"} />
       </button>
@@ -70,9 +69,12 @@ export function AccountMenu({
           aria-label="Menu akun"
           className={`card absolute z-40 mt-2 w-56 p-1.5 ${align === "right" ? "right-0" : "left-0"}`}
         >
-          <div className="border-b border-plum-100 px-3 py-2">
-            <p className="truncate text-sm font-medium text-cocoa-800">{displayName}</p>
-            <p className="truncate text-xs text-cocoa-500">{user.email}</p>
+          <div className="flex items-center gap-3 border-b border-plum-100 px-3 py-2">
+            <Avatar src={user.image} name={user.name} username={user.username} size={36} />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium text-cocoa-800">{displayName}</p>
+              <p className="truncate text-xs text-cocoa-500">{user.email}</p>
+            </div>
           </div>
           <Link
             href={settingsHref}

@@ -2,13 +2,11 @@ import { prisma } from "@/lib/prisma";
 import { stockAvailable } from "@/lib/business";
 import { segmentOf } from "@/lib/data";
 import type {
-  BatchView,
   CustomerView,
   FinanceEntry,
   InventoryRow,
   ProfitAllocationView,
   StockMovementView,
-  SupplierView,
   VoucherView,
 } from "@/lib/types";
 
@@ -146,37 +144,70 @@ export async function adminStockMovements(): Promise<StockMovementView[]> {
   }));
 }
 
-export async function adminSuppliers(): Promise<SupplierView[]> {
-  return prisma.supplier.findMany({ orderBy: { name: "asc" } });
+/** Pembelian/persediaan barang per SKU beserta ringkasan nilai persediaan. */
+export async function adminInventoryPurchases() {
+  const rows = await prisma.inventoryPurchase.findMany({
+    include: { variant: { include: { product: { select: { name: true } } } } },
+    orderBy: { date: "desc" },
+  });
+  return rows.map((r) => ({
+    id: r.id,
+    variantId: r.variantId,
+    productName: r.variant.product.name,
+    colorName: r.variant.colorName,
+    sku: r.variant.sku,
+    qty: r.qty,
+    hppPerUnit: r.hppPerUnit,
+    totalCost: r.totalCost,
+    date: r.date.toISOString(),
+    note: r.note ?? "",
+  }));
 }
 
-export async function adminBatches(): Promise<BatchView[]> {
-  const batches = await prisma.productionBatch.findMany({
-    include: { supplier: true },
-    orderBy: { createdAt: "desc" },
+/** Kategori dan koleksi untuk pengelolaan di menu Products. */
+export async function adminTaxonomy() {
+  const [categories, collections] = await Promise.all([
+    prisma.category.findMany({
+      include: { _count: { select: { products: true } } },
+      orderBy: { name: "asc" },
+    }),
+    prisma.collection.findMany({
+      include: { _count: { select: { products: true } } },
+      orderBy: { name: "asc" },
+    }),
+  ]);
+  return {
+    categories: categories.map((c) => ({ id: c.id, name: c.name, slug: c.slug, productCount: c._count.products })),
+    collections: collections.map((c) => ({
+      id: c.id,
+      name: c.name,
+      slug: c.slug,
+      description: c.description,
+      heroImage: c.heroImage,
+      launchDate: c.launchDate?.toISOString() ?? "",
+      status: c.status,
+      productCount: c._count.products,
+    })),
+  };
+}
+
+/** Daftar varian warna seluruh produk untuk submenu Varian Warna. */
+export async function adminVariants() {
+  const rows = await prisma.variant.findMany({
+    include: { product: { select: { name: true } } },
+    orderBy: [{ product: { name: "asc" } }, { colorName: "asc" }],
   });
-  const productIds = batches.map((b) => b.productId);
-  const products = await prisma.product.findMany({
-    where: { id: { in: productIds } },
-    select: { id: true, name: true },
-  });
-  const nameMap = new Map(products.map((p) => [p.id, p.name]));
-  return batches.map((b) => ({
-    id: b.id,
-    code: b.code,
-    productName: nameMap.get(b.productId) ?? "Produk",
-    supplierName: b.supplier?.name ?? "-",
-    qtyOrdered: b.qtyOrdered,
-    qtyReceived: b.qtyReceived,
-    qtyPassedQc: b.qtyPassedQc,
-    qcStatus: b.qcStatus,
-    status: b.status,
-    costMaterial: b.costMaterial,
-    costLabel: b.costLabel,
-    costHangtag: b.costHangtag,
-    costPackaging: b.costPackaging,
-    costOther: b.costOther,
-    createdAt: b.createdAt.toISOString(),
+  return rows.map((v) => ({
+    id: v.id,
+    productId: v.productId,
+    productName: v.product.name,
+    colorName: v.colorName,
+    colorHex: v.colorHex,
+    sku: v.sku,
+    price: v.price,
+    promoPrice: v.promoPrice ?? 0,
+    stokSiap: v.stokSiap,
+    minimum: v.minimum,
   }));
 }
 

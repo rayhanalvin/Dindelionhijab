@@ -41,12 +41,27 @@ function CheckoutForm() {
   const [voucherCode, setVoucherCode] = useState(params.get("voucher") ?? "");
   const [options, setOptions] = useState<ShippingOption[]>([]);
   const [selectedCourier, setSelectedCourier] = useState("");
+  const [fulfillment, setFulfillment] = useState<"DELIVERY" | "PICKUP">("DELIVERY");
+  const [pickupInfo, setPickupInfo] = useState<{ isActive: boolean; storeAddress: string; hours: string; instructions: string } | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     void reload();
   }, [reload]);
+
+  useEffect(() => {
+    let active = true;
+    void fetch("/api/pickup")
+      .then((res) => res.json())
+      .then((data: { ok: boolean; pickup?: typeof pickupInfo }) => {
+        if (active && data.pickup) setPickupInfo(data.pickup);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const selected = bag.filter((i) => i.selected);
   const subtotal = selected.reduce(
@@ -75,7 +90,7 @@ function CheckoutForm() {
   }, [weight]);
 
   const current = options.find((o) => `${o.courier}|${o.service}` === selectedCourier);
-  const shippingFee = current?.cost ?? 0;
+  const shippingFee = fulfillment === "PICKUP" ? 0 : (current?.cost ?? 0);
 
   // Voucher divalidasi ulang dan dihitung di server saat pesanan dibuat (Bab 6 O).
   // Ringkasan di sini menampilkan subtotal dan ongkir; diskon final tampil di Payment.
@@ -91,7 +106,7 @@ function CheckoutForm() {
       setError("Pilih minimal satu produk di Shopping Bag.");
       return;
     }
-    if (!current) {
+    if (fulfillment === "DELIVERY" && !current) {
       setError("Pilih ekspedisi dulu.");
       return;
     }
@@ -106,11 +121,12 @@ function CheckoutForm() {
         city,
         postalCode: postal,
         fullAddress: address,
-        courier: current.courier,
-        courierService: current.service,
-        shippingFee: current.cost,
+        courier: fulfillment === "PICKUP" ? "AMBIL_DI_TOKO" : current!.courier,
+        courierService: fulfillment === "PICKUP" ? "PICKUP" : current!.service,
+        shippingFee: fulfillment === "PICKUP" ? 0 : current!.cost,
         voucherCode,
         note,
+        fulfillment,
       }),
     });
     const data = (await res.json()) as { ok: boolean; message?: string; orderNumber?: string; total?: number };
@@ -143,8 +159,52 @@ function CheckoutForm() {
           </section>
 
           <section className="card p-6">
+            <h2 className="text-xl">Metode Penerimaan</h2>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => setFulfillment("DELIVERY")}
+                aria-pressed={fulfillment === "DELIVERY"}
+                className={`rounded-[12px] border p-4 text-left text-sm transition-colors ${
+                  fulfillment === "DELIVERY" ? "border-plum-600 bg-plum-50" : "border-plum-100 hover:bg-plum-50"
+                }`}
+              >
+                <span className="block font-medium text-cocoa-800">Dikirim (Ekspedisi)</span>
+                <span className="block text-xs text-cocoa-500">Ongkir dihitung otomatis.</span>
+              </button>
+              {pickupInfo?.isActive ? (
+                <button
+                  type="button"
+                  onClick={() => setFulfillment("PICKUP")}
+                  aria-pressed={fulfillment === "PICKUP"}
+                  className={`rounded-[12px] border p-4 text-left text-sm transition-colors ${
+                    fulfillment === "PICKUP" ? "border-plum-600 bg-plum-50" : "border-plum-100 hover:bg-plum-50"
+                  }`}
+                >
+                  <span className="block font-medium text-cocoa-800">Ambil Sendiri di Toko</span>
+                  <span className="block text-xs text-cocoa-500">Tanpa ongkir kirim.</span>
+                </button>
+              ) : null}
+            </div>
+            {fulfillment === "PICKUP" && pickupInfo ? (
+              <div className="mt-4 rounded-[12px] border border-plum-100 bg-plum-50/50 p-4 text-sm text-cocoa-600">
+                <p className="font-medium text-cocoa-800">Lokasi pengambilan</p>
+                {pickupInfo.storeAddress ? <p className="mt-1">{pickupInfo.storeAddress}</p> : null}
+                {pickupInfo.hours ? <p className="mt-1">Jam pengambilan: {pickupInfo.hours}</p> : null}
+                {pickupInfo.instructions ? <p className="mt-1">{pickupInfo.instructions}</p> : null}
+              </div>
+            ) : null}
+          </section>
+
+          <section className="card p-6">
             <h2 className="text-xl">Ekspedisi</h2>
             <div className="mt-4 space-y-4">
+              {fulfillment === "PICKUP" ? (
+                <p className="text-sm text-cocoa-600">
+                  Pesanan akan diambil di toko. Ongkir tidak dikenakan.
+                </p>
+              ) : (
+                <>
               <Dropdown
                 label="Ekspedisi dan layanan"
                 value={selectedCourier}
@@ -158,6 +218,8 @@ function CheckoutForm() {
                 Ongkir dihitung dari kota dan kode pos tujuan. Perhitungan memakai
                 berat total dan pilihan ekspedisi yang diaktifkan admin.
               </p>
+                </>
+              )}
             </div>
           </section>
 

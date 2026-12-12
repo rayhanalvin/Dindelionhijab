@@ -15,6 +15,7 @@ export interface ContentRow {
   body: string;
   imageUrl: string;
   status: string;
+  page?: string;
 }
 
 /**
@@ -53,10 +54,10 @@ export function ContentManager({ blocks }: { blocks: ContentRow[] }) {
   }
 
   return (
-    <Card title="Blok Konten Homepage">
+    <Card title="Blok Konten Halaman Publik">
       <p className="mb-3 text-xs text-cocoa-500">
-        Edit seluruh konten halaman publik dari sini. Perubahan yang di-Publish
-        otomatis tersinkron dengan halaman publik.
+        Setiap kartu menampilkan lokasi konten pada website pelanggan. Perubahan
+        yang di-Publish otomatis tersinkron dengan halaman publik.
       </p>
       <div className="grid gap-2 md:grid-cols-2">
         {blocks.map((row) => (
@@ -67,6 +68,9 @@ export function ContentManager({ blocks }: { blocks: ContentRow[] }) {
             className="flex items-start justify-between gap-3 rounded-[8px] border border-plum-100 p-3 text-left transition-colors hover:border-plum-300 hover:bg-plum-50"
           >
             <span className="min-w-0">
+              {row.page ? (
+                <span className="block text-[10px] font-medium tracking-wide text-mauve uppercase">{row.page}</span>
+              ) : null}
               <span className="font-mono text-xs text-plum-700">{row.key}</span>
               <span className="mt-0.5 block truncate text-sm font-medium text-cocoa-800">{row.title}</span>
               <span className="mt-0.5 block max-w-md truncate text-xs text-cocoa-500">{row.body}</span>
@@ -83,6 +87,7 @@ export function ContentManager({ blocks }: { blocks: ContentRow[] }) {
         open={edit !== null}
         onClose={() => setEdit(null)}
         title={edit ? `Edit: ${edit.key}` : "Edit Konten"}
+        size="lg"
         footer={
           <>
             <button type="button" onClick={() => setEdit(null)} className="btn btn-ghost">Batal</button>
@@ -91,20 +96,27 @@ export function ContentManager({ blocks }: { blocks: ContentRow[] }) {
         }
       >
         <div className="space-y-4">
-          <Field id="ct" label="Judul" value={form.title} onChange={(v) => setForm({ ...form, title: v })} required />
+          {edit?.page ? (
+            <p className="rounded-[8px] border border-plum-200 bg-plum-50 px-3 py-2 text-xs text-cocoa-600">
+              Tampil di: <strong>{edit.page}</strong>
+            </p>
+          ) : null}
+          <Field id="ct" label="Judul (wajib)" value={form.title} onChange={(v) => setForm({ ...form, title: v })} required />
           <div>
-            <label htmlFor="cb" className="label">Isi konten</label>
+            <label htmlFor="cb" className="label">
+              Isi konten <span className="text-[#a83b3b]">(wajib)</span>
+            </label>
             <textarea id="cb" rows={8} value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} className="field" />
             <p className="mt-1 text-xs text-cocoa-500">
               Untuk konten berulang, pisahkan item dengan &quot;||&quot; dan field dengan &quot;|&quot;.
             </p>
           </div>
-          <Field id="ci" label="URL gambar (opsional)" value={form.imageUrl} onChange={(v) => setForm({ ...form, imageUrl: v })} />
+          <Field id="ci" label="URL gambar (opsional)" value={form.imageUrl} onChange={(v) => setForm({ ...form, imageUrl: v })} hint="Rekomendasi 1200x800 px, format WebP/JPG." />
           <div>
             <label htmlFor="cs" className="label">Status</label>
             <select id="cs" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="field">
-              <option value="PUBLISHED">Published</option>
-              <option value="DRAFT">Draft</option>
+              <option value="PUBLISHED">Published (tampil ke publik)</option>
+              <option value="DRAFT">Draft (disembunyikan)</option>
             </select>
           </div>
         </div>

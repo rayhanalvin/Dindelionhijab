@@ -83,6 +83,31 @@ function normalizeAuthUrlEnv() {
 
 normalizeAuthUrlEnv();
 
+/**
+ * Periksa kelengkapan konfigurasi Google OAuth. Bila Client ID/Secret kosong
+ * atau jelas salah bentuk (mis. bukan berakhiran .apps.googleusercontent.com),
+ * tulis peringatan jelas di log server agar akar error "invalid_client"
+ * ("The OAuth client was not found") mudah ditemukan (Bab 8).
+ */
+function checkGoogleConfig() {
+  const id = process.env.AUTH_GOOGLE_ID?.trim();
+  const secret = process.env.AUTH_GOOGLE_SECRET?.trim();
+  if (!id && !secret) return; // Google tidak dipakai.
+  if (!id || !secret) {
+    console.error(
+      "[auth] AUTH_GOOGLE_ID atau AUTH_GOOGLE_SECRET belum lengkap. Google login akan gagal.",
+    );
+    return;
+  }
+  if (!id.endsWith(".apps.googleusercontent.com")) {
+    console.error(
+      "[auth] AUTH_GOOGLE_ID tampaknya bukan Client ID valid (harus berakhiran .apps.googleusercontent.com). Google akan menolak dengan 401 invalid_client.",
+    );
+  }
+}
+
+checkGoogleConfig();
+
 /** Kunci akun 15 menit setelah 5 kali salah password (Bab 6 bagian E). */
 async function registerFailedLogin(userId: string, current: number) {
   const failed = current + 1;
@@ -184,19 +209,22 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.role = (user as { role?: Role }).role ?? "PELANGGAN";
         token.username = (user as { username?: string | null }).username ?? null;
         token.emailVerifiedAt = (user as { emailVerifiedAt?: string | null }).emailVerifiedAt ?? null;
+        token.avatar = (user as { image?: string | null }).image ?? null;
         token.uid = user.id ?? token.sub;
       }
       // Sinkronkan data dasar dari database saat sesi baru dibuat atau saat
-      // pelanggan memperbarui sesi dari klien (mis. setelah verifikasi email).
+      // pelanggan memperbarui sesi dari klien (mis. setelah ganti foto profil
+      // atau verifikasi email).
       if (token.uid && (!token.username || !token.role || trigger === "update")) {
         const dbUser = await prisma.user.findUnique({
           where: { id: String(token.uid) },
-          select: { role: true, username: true, emailVerified: true },
+          select: { role: true, username: true, emailVerified: true, image: true },
         });
         if (dbUser) {
           token.role = dbUser.role;
           token.username = dbUser.username;
           token.emailVerifiedAt = dbUser.emailVerified ? dbUser.emailVerified.toISOString() : null;
+          token.avatar = dbUser.image;
         }
       }
       return token;
@@ -207,6 +235,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         session.user.role = (token.role as Role) ?? "PELANGGAN";
         session.user.username = (token.username as string | null) ?? null;
         session.user.emailVerifiedAt = (token.emailVerifiedAt as string | null) ?? null;
+        session.user.image = (token.avatar as string | null) ?? session.user.image ?? null;
       }
       return session;
     },

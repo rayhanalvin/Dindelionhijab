@@ -64,6 +64,22 @@ export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   REFUNDED: "Refund",
 };
 
+/** Label status yang menyesuaikan metode penerimaan (Kirim vs Ambil di Toko). */
+export const ORDER_STATUS_LABEL_PICKUP: Partial<Record<OrderStatus, string>> = {
+  SHIPPED: "Siap Diambil",
+  DELIVERED: "Sudah Diambil",
+};
+
+export function orderStatusLabel(
+  status: OrderStatus,
+  fulfillment?: "DELIVERY" | "PICKUP",
+): string {
+  if (fulfillment === "PICKUP" && ORDER_STATUS_LABEL_PICKUP[status]) {
+    return ORDER_STATUS_LABEL_PICKUP[status] as string;
+  }
+  return ORDER_STATUS_LABEL[status];
+}
+
 export const ORDER_STATUS_DESCRIPTION: Record<OrderStatus, string> = {
   PENDING_PAYMENT: "Pesanan dibuat, menunggu pembayaran sebelum 24 jam.",
   PAID: "Pembayaran terverifikasi dan stok dialokasikan.",
@@ -216,6 +232,7 @@ export interface OrderView {
   orderNumber: string;
   channel: ChannelType;
   status: OrderStatus;
+  fulfillment?: "DELIVERY" | "PICKUP";
   subtotal: number;
   discount: number;
   shippingFee: number;

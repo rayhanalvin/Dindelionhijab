@@ -91,6 +91,11 @@ enum VoucherScope {
   AKUN_TERTENTU
 }
 
+enum FulfillmentType {
+  DELIVERY
+  PICKUP
+}
+
 model User {
   id            String    @id @default(cuid())
   username      String?   @unique
@@ -232,9 +237,25 @@ model Variant {
   media      Media[]
   hpp        HppSnapshot[]
   stockMoves StockMovement[]
+  purchases  InventoryPurchase[]
   waitlist   WaitlistEntry[]
   bagItems   BagItem[]
   orderItems OrderItem[]
+}
+
+/// Pembelian/persediaan barang per SKU (Bab 6 bagian W). totalCost dihitung
+/// otomatis = qty * hppPerUnit. Dipakai menghitung modal persediaan tanpa
+/// mencatat ganda dengan modal usaha (Capital).
+model InventoryPurchase {
+  id          String   @id @default(cuid())
+  variantId   String
+  qty         Int
+  hppPerUnit  Int
+  totalCost   Int
+  date        DateTime @default(now())
+  note        String?
+  createdAt   DateTime @default(now())
+  variant     Variant  @relation(fields: [variantId], references: [id], onDelete: Cascade)
 }
 
 model Media {
@@ -277,6 +298,8 @@ model Order {
   userId         String?
   channel        ChannelType @default(WEBSITE)
   status         OrderStatus @default(PENDING_PAYMENT)
+  fulfillment    FulfillmentType @default(DELIVERY)
+  pickupAt       DateTime?
   subtotal       Int
   discount       Int         @default(0)
   shippingFee    Int         @default(0)

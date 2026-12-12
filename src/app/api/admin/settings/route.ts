@@ -11,12 +11,14 @@ export async function POST(request: Request) {
       store?: Record<string, string>;
       payment?: Record<string, boolean>;
       shipping?: Record<string, boolean>;
+      pickup?: Record<string, boolean | string>;
       notifEmail?: string;
     };
 
     if (body.store) await setSetting("store", body.store);
     if (body.payment) await setSetting("payment", body.payment);
     if (body.shipping) await setSetting("shipping", body.shipping);
+    if (body.pickup) await setSetting("pickup", body.pickup);
     if (body.notifEmail) await setSetting("notifEmail", { email: body.notifEmail });
     await prisma.auditLog.create({
       data: {

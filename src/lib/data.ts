@@ -198,6 +198,24 @@ export async function loadShippingSetting() {
   return getSetting<Record<string, boolean>>("shipping");
 }
 
+export interface PickupSettingData {
+  isActive: boolean;
+  storeAddress: string;
+  hours: string;
+  instructions: string;
+}
+
+/** Pengaturan Ambil Sendiri di Toko (Bab 6 bagian D). */
+export async function loadPickupSetting(): Promise<PickupSettingData> {
+  const value = await getSetting<Partial<PickupSettingData>>("pickup");
+  return {
+    isActive: value?.isActive ?? false,
+    storeAddress: value?.storeAddress ?? "",
+    hours: value?.hours ?? "",
+    instructions: value?.instructions ?? "",
+  };
+}
+
 export function toBagView(
   item: { variantId: string; qty: number; selected: boolean; variant: { colorName: string; colorHex: string; sku: string; price: number; promoPrice: number | null; stokSiap: number; reserved: number; product: { name: string; slug: string } } },
 ): BagItemView {
@@ -227,6 +245,7 @@ export function toOrderView(order: {
   orderNumber: string;
   channel: OrderView["channel"];
   status: OrderView["status"];
+  fulfillment?: OrderView["fulfillment"];
   subtotal: number;
   discount: number;
   shippingFee: number;
@@ -249,6 +268,7 @@ export function toOrderView(order: {
     orderNumber: order.orderNumber,
     channel: order.channel,
     status: order.status,
+    fulfillment: order.fulfillment ?? "DELIVERY",
     subtotal: order.subtotal,
     discount: order.discount,
     shippingFee: order.shippingFee,

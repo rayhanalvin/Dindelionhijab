@@ -1,4 +1,5 @@
 import { PageHeader, Card, DataTable, EmptyRow, KpiCard } from "@/components/admin/admin-ui";
+import { Guide } from "@/components/admin/guide";
 import { StatusBadge } from "@/components/ui/badges";
 import { adminCustomers } from "@/lib/admin-queries";
 import { formatDateShort, formatRupiah } from "@/lib/format";
@@ -15,8 +16,15 @@ export default async function AdminCustomersPage() {
     <div>
       <PageHeader
         title="Customers"
-        subtitle="Database pelanggan, riwayat pembelian, total transaksi, produk favorit, ulasan, komplain, dan segmentasi."
+        subtitle="Database pelanggan, riwayat pembelian, total transaksi, dan segmentasi."
       />
+      <Guide title="Petunjuk pengelolaan Customers">
+        <ul>
+          <li>Data dihitung otomatis dari pesanan pelanggan. Halaman ini untuk pemantauan.</li>
+          <li>Segmen: <strong>Baru</strong> (0 pesanan selesai), <strong>Repeat</strong> (2+), <strong>VIP</strong> (belanja minimal Rp 2.000.000).</li>
+          <li>Data pribadi hanya untuk admin (Bab 8).</li>
+        </ul>
+      </Guide>
 
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         <KpiCard label="Total Pelanggan" value={String(customers.length)} />

@@ -91,6 +91,7 @@ export const checkoutSchema = z.object({
   shippingFee: z.number().int().min(0),
   voucherCode: z.string().trim().optional().default(""),
   note: z.string().trim().max(500).optional().default(""),
+  fulfillment: z.enum(["DELIVERY", "PICKUP"]).default("DELIVERY"),
 });
 
 /**
