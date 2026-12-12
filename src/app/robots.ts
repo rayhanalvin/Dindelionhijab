@@ -1,7 +1,8 @@
 import type { MetadataRoute } from "next";
+import { appBaseUrl } from "@/lib/site";
 
 export default function robots(): MetadataRoute.Robots {
-  const base = process.env.NEXT_PUBLIC_APP_URL ?? "https://dindelionhijab.example";
+  const base = appBaseUrl();
   return {
     rules: [
       {

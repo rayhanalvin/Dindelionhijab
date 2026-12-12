@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { sendEmail, emailShell } from "@/lib/mail";
 import { formatRupiah } from "@/lib/format";
+import { appBaseUrl } from "@/lib/site";
 
 /** Notifikasi in-app untuk admin tertentu (Bab 6 bagian T, Task 3.5). */
 export async function notifyAdmins(input: {
@@ -50,7 +51,7 @@ export async function sendOrderConfirmation(orderNumber: string) {
        <ul>${rows}</ul>
        <p><strong>Total: ${formatRupiah(order.total)}</strong></p>`,
       "Buka Halaman Pembayaran",
-      `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/payment/${order.orderNumber}`,
+      `${appBaseUrl()}/payment/${order.orderNumber}`,
     ),
   });
 }
@@ -61,7 +62,7 @@ export async function notifyWaitlist(productId: string) {
     where: { variant: { productId }, notifiedAt: null },
     include: { variant: { include: { product: { select: { name: true } } } } },
   });
-  const base = process.env.NEXT_PUBLIC_APP_URL ?? "";
+  const base = appBaseUrl();
   for (const entry of entries) {
     await sendEmail({
       to: entry.email,

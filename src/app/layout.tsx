@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Cormorant_Garamond, DM_Sans } from "next/font/google";
 import { SessionProvider } from "@/lib/session";
 import { BagProvider } from "@/lib/bag";
+import { appBaseUrl } from "@/lib/site";
 import "./globals.css";
 
 const cormorant = Cormorant_Garamond({
@@ -19,9 +20,7 @@ const dmSans = DM_Sans({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_APP_URL ?? "https://dindelionhijab.example",
-  ),
+  metadataBase: new URL(appBaseUrl()),
   title: {
     default: "Dindelionhijab",
     template: "%s | Dindelionhijab",

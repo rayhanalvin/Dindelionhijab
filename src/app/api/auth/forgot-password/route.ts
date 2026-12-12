@@ -5,6 +5,7 @@ import { forgotPasswordSchema } from "@/lib/validation";
 import { randomToken } from "@/lib/generate";
 import { sendEmail, emailShell } from "@/lib/mail";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { appBaseUrl } from "@/lib/site";
 
 const RESET_MINUTES = 60;
 
@@ -33,7 +34,7 @@ export async function POST(request: Request) {
           expires: new Date(Date.now() + RESET_MINUTES * 60 * 1000),
         },
       });
-      const base = process.env.NEXT_PUBLIC_APP_URL ?? process.env.AUTH_URL ?? "http://localhost:3000";
+      const base = appBaseUrl();
       await sendEmail({
         to: data.email,
         subject: "Reset password Dindelion Hijab",

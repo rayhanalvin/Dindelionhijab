@@ -1,8 +1,9 @@
 import type { MetadataRoute } from "next";
 import { products, collections } from "@/lib/test-data";
+import { appBaseUrl } from "@/lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = process.env.NEXT_PUBLIC_APP_URL ?? "https://dindelionhijab.example";
+  const base = appBaseUrl();
   const now = new Date();
 
   const staticRoutes = [

@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/current-user";
 import { randomToken } from "@/lib/generate";
 import { sendEmail, emailShell } from "@/lib/mail";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { appBaseUrl } from "@/lib/site";
 
 const VERIFY_HOURS = 24;
 
@@ -44,7 +45,7 @@ export async function POST() {
       },
     });
 
-    const base = process.env.NEXT_PUBLIC_APP_URL ?? process.env.AUTH_URL ?? "http://localhost:3000";
+    const base = appBaseUrl();
     await sendEmail({
       to: user.email,
       subject: "Verifikasi email Dindelion Hijab",

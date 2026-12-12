@@ -3,12 +3,85 @@ import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import bcrypt from "bcryptjs";
+import { createHash, randomBytes } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { loginSchema } from "@/lib/validation";
 import type { Role } from "@prisma/client";
 
 const MAX_FAILED = 5;
 const LOCK_MINUTES = 15;
+
+/**
+ * Rahasia sesi Auth.js. Diambil dari AUTH_SECRET (atau NEXTAUTH_SECRET lama).
+ * Nilai kosong dianggap tidak ada karena Auth.js menolak secret kosong dan
+ * berhenti dengan "problem with the server configuration" (Bab 8).
+ *
+ * Bila Vercel belum mengisi AUTH_SECRET, dipakai nilai turunan yang stabil
+ * antar-invocation (bukan acak per proses) agar login tetap berfungsi, dihitung
+ * dari variabel server yang sudah ada sehingga TIDAK ada kunci di repo (Bab 8).
+ * Pesan error ditulis jelas di log: isi AUTH_SECRET lalu redeploy.
+ */
+function resolveAuthSecret(): string {
+  const fromEnv =
+    process.env.AUTH_SECRET?.trim() ||
+    process.env.NEXTAUTH_SECRET?.trim() ||
+    process.env.AUTH_SECRET_1?.trim();
+  if (fromEnv) return fromEnv;
+
+  console.error(
+    "[auth] AUTH_SECRET (atau NEXTAUTH_SECRET) belum diisi. Sesi memakai rahasia turunan sementara agar situs tetap dapat diakses. Isi AUTH_SECRET di Environment Variables Vercel lalu redeploy.",
+  );
+
+  const material =
+    process.env.AUTH_GOOGLE_SECRET?.trim() ||
+    process.env.DATABASE_URL?.trim() ||
+    process.env.DIRECT_URL?.trim();
+  if (material) {
+    return createHash("sha256")
+      .update(`dindelion-session-secret:${material}`)
+      .digest("hex");
+  }
+
+  // Tidak ada satu pun variabel server sebagai bahan; ini konfigurasi yang
+  // sangat salah. Pakai rahasia acak agar proses tetap berjalan.
+  return randomBytes(32).toString("hex");
+}
+
+/**
+ * Normalisasi AUTH_URL/NEXTAUTH_URL. next-auth v5 memakai AUTH_URL tanpa
+ * try/catch (`new URL(...)`), sehingga nilai kosong, tidak sah, atau
+ * "http://localhost:3000" yang terbawa ke Vercel merusak cookie dan
+ * pengalihan. Bila tidak sah, variabel dibersihkan agar Auth.js memakai
+ * host permintaan sebenarnya dari Vercel (Bab 8, Bab 10).
+ */
+function normalizeAuthUrlEnv() {
+  const raw = process.env.AUTH_URL ?? process.env.NEXTAUTH_URL;
+  if (!raw) return;
+  const value = raw.trim();
+  let parsed: URL | null = null;
+  try {
+    parsed = new URL(value);
+  } catch {
+    parsed = null;
+  }
+  const isHttp = parsed?.protocol === "http:" || parsed?.protocol === "https:";
+  const isLocalhost =
+    parsed?.hostname === "localhost" ||
+    parsed?.hostname === "127.0.0.1" ||
+    parsed?.hostname === "0.0.0.0";
+  // Di produksi, AUTH_URL harus domain publik. Nilai localhost yang terbawa
+  // dari berkas .env lokal merusak cookie dan pengalihan di Vercel.
+  const localhostInProduction = process.env.NODE_ENV === "production" && isLocalhost;
+  if (!parsed || !isHttp || localhostInProduction) {
+    console.warn(
+      `[auth] AUTH_URL/NEXTAUTH_URL tidak sah untuk lingkungan ini ("${raw}"). Memakai host permintaan sebenarnya.`,
+    );
+    delete process.env.AUTH_URL;
+    delete process.env.NEXTAUTH_URL;
+  }
+}
+
+normalizeAuthUrlEnv();
 
 /** Kunci akun 15 menit setelah 5 kali salah password (Bab 6 bagian E). */
 async function registerFailedLogin(userId: string, current: number) {
@@ -28,6 +101,7 @@ async function registerFailedLogin(userId: string, current: number) {
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(prisma),
+  secret: resolveAuthSecret(),
   session: { strategy: "jwt", maxAge: 60 * 60 * 24 * 30 },
   pages: { signIn: "/login" },
   trustHost: true,
