@@ -1,0 +1,142 @@
+import NextAuth from "next-auth";
+import Credentials from "next-auth/providers/credentials";
+import Google from "next-auth/providers/google";
+import { PrismaAdapter } from "@auth/prisma-adapter";
+import bcrypt from "bcryptjs";
+import { prisma } from "@/lib/prisma";
+import { loginSchema } from "@/lib/validation";
+import type { Role } from "@prisma/client";
+
+const MAX_FAILED = 5;
+const LOCK_MINUTES = 15;
+
+/** Kunci akun 15 menit setelah 5 kali salah password (Bab 6 bagian E). */
+async function registerFailedLogin(userId: string, current: number) {
+  const failed = current + 1;
+  const shouldLock = failed >= MAX_FAILED;
+  await prisma.user.update({
+    where: { id: userId },
+    data: {
+      failedLogin: shouldLock ? 0 : failed,
+      lockedUntil: shouldLock
+        ? new Date(Date.now() + LOCK_MINUTES * 60 * 1000)
+        : undefined,
+    },
+  });
+  return shouldLock;
+}
+
+export const { handlers, auth, signIn, signOut } = NextAuth({
+  adapter: PrismaAdapter(prisma),
+  session: { strategy: "jwt", maxAge: 60 * 60 * 24 * 30 },
+  pages: { signIn: "/login" },
+  trustHost: true,
+  providers: [
+    Google({
+      clientId: process.env.AUTH_GOOGLE_ID,
+      clientSecret: process.env.AUTH_GOOGLE_SECRET,
+      // Google memverifikasi email, jadi email yang sama ditautkan ke akun
+      // yang sudah ada untuk mencegah duplikasi akun (Bab 6 bagian E).
+      allowDangerousEmailAccountLinking: true,
+    }),
+    Credentials({
+      credentials: {
+        identifier: { label: "Username atau email", type: "text" },
+        password: { label: "Password", type: "password" },
+      },
+      async authorize(raw) {
+        const parsed = loginSchema.safeParse(raw);
+        if (!parsed.success) return null;
+        const { identifier, password } = parsed.data;
+
+        const user = await prisma.user.findFirst({
+          where: {
+            OR: [
+              { email: identifier.toLowerCase() },
+              { username: identifier.toLowerCase() },
+            ],
+          },
+        });
+        if (!user || !user.passwordHash) return null;
+
+        if (user.lockedUntil && user.lockedUntil > new Date()) {
+          throw new Error("ACCOUNT_LOCKED");
+        }
+
+        const ok = await bcrypt.compare(password, user.passwordHash);
+        if (!ok) {
+          const locked = await registerFailedLogin(user.id, user.failedLogin);
+          throw new Error(locked ? "ACCOUNT_LOCKED" : "INVALID_CREDENTIALS");
+        }
+
+        // Verifikasi email tidak lagi menghalangi masuk. Akun langsung aktif
+        // setelah daftar; pelanggan dapat memverifikasi email kapan saja lewat
+        // Pengaturan Akun (revisi).
+
+        await prisma.user.update({
+          where: { id: user.id },
+          data: { failedLogin: 0, lockedUntil: null },
+        });
+
+        return {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          image: user.image,
+          role: user.role,
+          username: user.username,
+          emailVerifiedAt: user.emailVerified ? user.emailVerified.toISOString() : null,
+        };
+      },
+    }),
+  ],
+  callbacks: {
+    async signIn({ user, account }) {
+      // Pengguna Google: tandai email terverifikasi. Bila belum punya username,
+      // arahkan ke halaman Lengkapi Username sebelum bertransaksi (Bab 6 E).
+      if (account?.provider === "google" && user.id) {
+        const dbUser = await prisma.user.findUnique({ where: { id: user.id } });
+        if (dbUser && !dbUser.emailVerified) {
+          await prisma.user.update({
+            where: { id: user.id },
+            data: { emailVerified: new Date() },
+          });
+        }
+      }
+      return true;
+    },
+    async jwt({ token, user, trigger }) {
+      if (user) {
+        token.role = (user as { role?: Role }).role ?? "PELANGGAN";
+        token.username = (user as { username?: string | null }).username ?? null;
+        token.emailVerifiedAt = (user as { emailVerifiedAt?: string | null }).emailVerifiedAt ?? null;
+        token.uid = user.id ?? token.sub;
+      }
+      // Sinkronkan data dasar dari database saat sesi baru dibuat atau saat
+      // pelanggan memperbarui sesi dari klien (mis. setelah verifikasi email).
+      if (token.uid && (!token.username || !token.role || trigger === "update")) {
+        const dbUser = await prisma.user.findUnique({
+          where: { id: String(token.uid) },
+          select: { role: true, username: true, emailVerified: true },
+        });
+        if (dbUser) {
+          token.role = dbUser.role;
+          token.username = dbUser.username;
+          token.emailVerifiedAt = dbUser.emailVerified ? dbUser.emailVerified.toISOString() : null;
+        }
+      }
+      return token;
+    },
+    async session({ session, token }) {
+      if (session.user) {
+        session.user.id = String(token.uid ?? token.sub ?? "");
+        session.user.role = (token.role as Role) ?? "PELANGGAN";
+        session.user.username = (token.username as string | null) ?? null;
+        session.user.emailVerifiedAt = (token.emailVerifiedAt as string | null) ?? null;
+      }
+      return session;
+    },
+  },
+});
+
+export type { Role };

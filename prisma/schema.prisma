@@ -1,0 +1,615 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  PELANGGAN
+  ADMIN
+}
+
+enum ProductStatus {
+  DRAFT
+  PUBLISHED
+  COMING_SOON
+  ARCHIVED
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAID
+  PROCESSING
+  PACKED
+  SHIPPED
+  DELIVERED
+  COMPLETED
+  CANCELLED
+  RETURN
+  REFUNDED
+}
+
+enum PaymentStatus {
+  PENDING
+  SETTLEMENT
+  EXPIRED
+  FAILED
+  REFUNDED
+}
+
+enum ChannelType {
+  WEBSITE
+  APLIKASI
+  SHOPEE
+  WHATSAPP
+  INSTAGRAM
+  OFFLINE
+}
+
+enum StockMoveType {
+  MASUK
+  KELUAR
+  RESERVASI
+  LEPAS_RESERVASI
+  ALOKASI_TERJUAL
+  CACAT
+  RETUR
+}
+
+enum QcStatus {
+  MENUNGGU
+  LOLOS
+  GAGAL
+}
+
+enum BatchStatus {
+  PROTOTYPE
+  PRODUKSI
+  QC
+  SELESAI
+}
+
+enum ReturnStatus {
+  DIAJUKAN
+  DISETUJUI
+  DITOLAK
+  SELESAI
+}
+
+enum VoucherType {
+  PERSEN
+  NOMINAL
+}
+
+enum VoucherScope {
+  PUBLIK
+  AKUN_TERTENTU
+}
+
+model User {
+  id            String    @id @default(cuid())
+  username      String?   @unique
+  name          String
+  email         String    @unique
+  whatsapp      String?
+  emailVerified DateTime?
+  passwordHash  String?
+  role          Role      @default(PELANGGAN)
+  image         String?
+  failedLogin   Int       @default(0)
+  lockedUntil   DateTime?
+  usernameLocked Boolean  @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  accounts      Account[]
+  addresses     Address[]
+  orders        Order[]
+  bagItems      BagItem[]
+  wishlist      WishlistItem[]
+  reviews       Review[]
+  voucherAssign VoucherAssignment[]
+  notifications Notification[]
+  conversation  Conversation?
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model RateLimit {
+  key     String   @id
+  count   Int      @default(0)
+  resetAt DateTime
+}
+
+model Address {
+  id            String  @id @default(cuid())
+  userId        String
+  label         String
+  recipientName String
+  whatsapp      String
+  province      String
+  city          String
+  district      String
+  postalCode    String
+  fullAddress   String  @db.Text
+  cityCode      Int?
+  isDefault     Boolean @default(false)
+  user          User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Category {
+  id       String    @id @default(cuid())
+  name     String
+  slug     String    @unique
+  products Product[]
+}
+
+model Collection {
+  id          String        @id @default(cuid())
+  name        String
+  slug        String        @unique
+  description String        @db.Text
+  heroImage   String
+  launchDate  DateTime?
+  status      ProductStatus @default(DRAFT)
+  products    Product[]
+}
+
+model Product {
+  id               String        @id @default(cuid())
+  code             String        @unique
+  name             String
+  slug             String        @unique
+  description      String        @db.Text
+  material         String
+  size             String
+  texture          String
+  draping          String
+  finishing        String
+  careInstructions String        @db.Text
+  packaging        String
+  weightGram       Int
+  basePrice        Int
+  promoPrice       Int?
+  isFeatured       Boolean       @default(false)
+  status           ProductStatus @default(DRAFT)
+  seoTitle         String?
+  seoDescription   String?
+  categoryId       String?
+  collectionId     String?
+  category         Category?     @relation(fields: [categoryId], references: [id])
+  collection       Collection?   @relation(fields: [collectionId], references: [id])
+  variants         Variant[]
+  media            Media[]
+  wishlist         WishlistItem[]
+  reviews          Review[]
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+}
+
+model Variant {
+  id         String   @id @default(cuid())
+  productId  String
+  colorName  String
+  colorHex   String
+  sku        String   @unique
+  price      Int
+  promoPrice Int?
+  stokSiap   Int      @default(0)
+  reserved   Int      @default(0)
+  terjual    Int      @default(0)
+  cacat      Int      @default(0)
+  minimum    Int      @default(5)
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  media      Media[]
+  hpp        HppSnapshot[]
+  stockMoves StockMovement[]
+  waitlist   WaitlistEntry[]
+  bagItems   BagItem[]
+  orderItems OrderItem[]
+}
+
+model Media {
+  id        String   @id @default(cuid())
+  productId String
+  variantId String?
+  url       String
+  type      String
+  altText   String
+  sortOrder Int      @default(0)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant   Variant? @relation(fields: [variantId], references: [id], onDelete: Cascade)
+}
+
+model BagItem {
+  id        String  @id @default(cuid())
+  userId    String
+  variantId String
+  qty       Int
+  selected  Boolean @default(true)
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  variant   Variant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, variantId])
+}
+
+model WishlistItem {
+  id        String  @id @default(cuid())
+  userId    String
+  productId String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+}
+
+model Order {
+  id             String      @id @default(cuid())
+  orderNumber    String      @unique
+  userId         String?
+  channel        ChannelType @default(WEBSITE)
+  status         OrderStatus @default(PENDING_PAYMENT)
+  subtotal       Int
+  discount       Int         @default(0)
+  shippingFee    Int         @default(0)
+  total          Int
+  recipientName  String
+  whatsapp       String
+  fullAddress    String      @db.Text
+  city           String
+  province       String
+  postalCode     String
+  courier        String?
+  courierService String?
+  note           String?
+  voucherCode    String?
+  paymentDueAt   DateTime?
+  paidAt         DateTime?
+  shippedAt      DateTime?
+  deliveredAt    DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  user           User?       @relation(fields: [userId], references: [id])
+  items          OrderItem[]
+  payments       Payment[]
+  shipment       Shipment?
+  returns        ReturnRequest[]
+  refunds        Refund[]
+}
+
+model OrderItem {
+  id          String     @id @default(cuid())
+  orderId     String
+  variantId   String
+  productName String
+  colorName   String
+  sku         String
+  unitPrice   Int
+  qty         Int
+  hppSnapshot Int
+  lineTotal   Int
+  order       Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variant     Variant    @relation(fields: [variantId], references: [id])
+  review      Review?
+}
+
+model Payment {
+  id              String        @id @default(cuid())
+  orderId         String
+  provider        String
+  providerOrderId String        @unique
+  transactionId   String?       @unique
+  method          String?
+  snapToken       String?
+  status          PaymentStatus @default(PENDING)
+  grossAmount     Int
+  expiredAt       DateTime?
+  rawNotification Json?
+  createdAt       DateTime      @default(now())
+  order           Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model WebhookEvent {
+  id          String   @id @default(cuid())
+  provider    String
+  eventKey    String   @unique
+  signatureOk Boolean
+  processed   Boolean  @default(false)
+  receivedAt  DateTime @default(now())
+}
+
+model Shipment {
+  id             String   @id @default(cuid())
+  orderId        String   @unique
+  courier        String
+  service        String
+  resi           String?
+  trackingStatus String?
+  lastTracking   Json?
+  updatedAt      DateTime @updatedAt
+  order          Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model ReturnRequest {
+  id           String       @id @default(cuid())
+  orderId      String
+  userId       String
+  reason       String       @db.Text
+  photos       Json
+  status       ReturnStatus @default(DIAJUKAN)
+  adminNote    String?
+  refundAmount Int?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  order        Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model Refund {
+  id               String   @id @default(cuid())
+  orderId          String
+  amount           Int
+  providerRefundId String?  @unique
+  status           String
+  createdAt        DateTime @default(now())
+  order            Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model Review {
+  id          String    @id @default(cuid())
+  userId      String
+  productId   String
+  orderItemId String    @unique
+  rating      Int
+  body        String    @db.Text
+  photos      Json?
+  isApproved  Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  orderItem   OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+}
+
+model Voucher {
+  id          String              @id @default(cuid())
+  code        String              @unique
+  type        VoucherType
+  value       Int
+  minSpend    Int                 @default(0)
+  quota       Int?
+  usedCount   Int                 @default(0)
+  scope       VoucherScope        @default(PUBLIK)
+  startAt     DateTime
+  endAt       DateTime
+  isActive    Boolean             @default(true)
+  assignments VoucherAssignment[]
+}
+
+model VoucherAssignment {
+  id        String    @id @default(cuid())
+  voucherId String
+  userId    String
+  usedAt    DateTime?
+  voucher   Voucher   @relation(fields: [voucherId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([voucherId, userId])
+}
+
+model StockMovement {
+  id        String        @id @default(cuid())
+  variantId String
+  type      StockMoveType
+  qty       Int
+  refType   String
+  refId     String
+  note      String?
+  createdAt DateTime      @default(now())
+  variant   Variant       @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([type, refType, refId, variantId])
+}
+
+model Supplier {
+  id           String            @id @default(cuid())
+  name         String
+  contact      String
+  phone        String
+  email        String?
+  price        Int
+  moq          Int
+  leadTimeDays Int
+  qualityScore Int               @default(3)
+  batches      ProductionBatch[]
+}
+
+model ProductionBatch {
+  id            String       @id @default(cuid())
+  code          String       @unique
+  productId     String
+  supplierId    String?
+  qtyOrdered    Int
+  qtyReceived   Int          @default(0)
+  qtyPassedQc   Int          @default(0)
+  qcStatus      QcStatus     @default(MENUNGGU)
+  status        BatchStatus  @default(PROTOTYPE)
+  costMaterial  Int          @default(0)
+  costLabel     Int          @default(0)
+  costHangtag   Int          @default(0)
+  costPackaging Int          @default(0)
+  costOther     Int          @default(0)
+  createdAt     DateTime     @default(now())
+  supplier      Supplier?    @relation(fields: [supplierId], references: [id])
+  hpp           HppSnapshot[]
+}
+
+model HppSnapshot {
+  id         String           @id @default(cuid())
+  variantId  String
+  batchId    String?
+  hppUnit    Int
+  recordedAt DateTime         @default(now())
+  variant    Variant          @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  batch      ProductionBatch? @relation(fields: [batchId], references: [id])
+}
+
+model Expense {
+  id        String   @id @default(cuid())
+  date      DateTime
+  category  String
+  amount    Int
+  note      String?
+  batchId   String?  @unique
+  createdAt DateTime @default(now())
+}
+
+model Capital {
+  id     String   @id @default(cuid())
+  date   DateTime
+  amount Int
+  note   String?
+}
+
+model ProfitAllocation {
+  id          String   @id @default(cuid())
+  periodMonth String   @unique
+  totalProfit Int
+  reinvestasi Int
+  founder     Int
+  cadangan    Int
+  marketingRd Int
+  createdAt   DateTime @default(now())
+}
+
+model Campaign {
+  id          String   @id @default(cuid())
+  name        String
+  type        String
+  description String?  @db.Text
+  startAt     DateTime
+  endAt       DateTime
+  isActive    Boolean  @default(true)
+}
+
+model WaitlistEntry {
+  id         String    @id @default(cuid())
+  email      String
+  variantId  String
+  notifiedAt DateTime?
+  createdAt  DateTime  @default(now())
+  variant    Variant   @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([email, variantId])
+}
+
+model HeroSlide {
+  id          String    @id @default(cuid())
+  imageUrl    String
+  headline    String
+  subheadline String    @default("")
+  ctaLabel    String
+  ctaUrl      String
+  durationSec Int       @default(5)
+  sortOrder   Int       @default(0)
+  status      String    @default("DRAFT")
+  publishAt   DateTime?
+}
+
+model ContentBlock {
+  id        String    @id @default(cuid())
+  key       String    @unique
+  title     String
+  body      String    @db.Text
+  imageUrl  String    @default("")
+  status    String    @default("DRAFT")
+  publishAt DateTime?
+  updatedAt DateTime  @updatedAt
+}
+
+model RunningImage {
+  id        String    @id @default(cuid())
+  imageUrl  String
+  altText   String    @default("")
+  speedSec  Int       @default(30)
+  sortOrder Int       @default(0)
+  status    String    @default("PUBLISHED")
+  createdAt DateTime  @default(now())
+}
+
+model SiteSetting {
+  key   String @id
+  value Json
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  type      String
+  title     String
+  body      String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// Percakapan chat antara satu pelanggan dan admin (satu thread per pelanggan).
+model Conversation {
+  id             String        @id @default(cuid())
+  customerId     String        @unique
+  lastMessageAt  DateTime      @default(now())
+  customerReadAt DateTime?
+  adminReadAt    DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  customer       User          @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  messages       ChatMessage[]
+}
+
+/// Satu pesan dalam percakapan. senderRole memudahkan tampilan sisi mana.
+model ChatMessage {
+  id             String       @id @default(cuid())
+  conversationId String
+  senderId       String
+  senderRole     String
+  body           String       @db.Text
+  createdAt      DateTime     @default(now())
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String
+  action    String
+  entity    String
+  entityId  String
+  before    Json?
+  after     Json?
+  createdAt DateTime @default(now())
+}

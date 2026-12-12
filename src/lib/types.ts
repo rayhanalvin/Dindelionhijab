@@ -1,0 +1,434 @@
+export type Role = "PELANGGAN" | "ADMIN";
+
+export type ProductStatus = "DRAFT" | "PUBLISHED" | "COMING_SOON" | "ARCHIVED";
+
+export type OrderStatus =
+  | "PENDING_PAYMENT"
+  | "PAID"
+  | "PROCESSING"
+  | "PACKED"
+  | "SHIPPED"
+  | "DELIVERED"
+  | "COMPLETED"
+  | "CANCELLED"
+  | "RETURN"
+  | "REFUNDED";
+
+export type PaymentStatus =
+  | "PENDING"
+  | "SETTLEMENT"
+  | "EXPIRED"
+  | "FAILED"
+  | "REFUNDED";
+
+export type ChannelType =
+  | "WEBSITE"
+  | "APLIKASI"
+  | "SHOPEE"
+  | "WHATSAPP"
+  | "INSTAGRAM"
+  | "OFFLINE";
+
+export type ReturnStatus = "DIAJUKAN" | "DISETUJUI" | "DITOLAK" | "SELESAI";
+
+export type VoucherType = "PERSEN" | "NOMINAL";
+
+export type VoucherScope = "PUBLIK" | "AKUN_TERTENTU";
+
+export type BatchStatus = "PROTOTYPE" | "PRODUKSI" | "QC" | "SELESAI";
+
+export type QcStatus = "MENUNGGU" | "LOLOS" | "GAGAL";
+
+/** Urutan status pesanan tetap sesuai Bab 6 bagian Q. */
+export const ORDER_STATUS_FLOW: OrderStatus[] = [
+  "PENDING_PAYMENT",
+  "PAID",
+  "PROCESSING",
+  "PACKED",
+  "SHIPPED",
+  "DELIVERED",
+  "COMPLETED",
+];
+
+export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
+  PENDING_PAYMENT: "Pending Payment",
+  PAID: "Paid",
+  PROCESSING: "Processing",
+  PACKED: "Packed",
+  SHIPPED: "Shipped",
+  DELIVERED: "Delivered",
+  COMPLETED: "Completed",
+  CANCELLED: "Cancelled",
+  RETURN: "Return",
+  REFUNDED: "Refunded",
+};
+
+export const ORDER_STATUS_DESCRIPTION: Record<OrderStatus, string> = {
+  PENDING_PAYMENT: "Pesanan dibuat, menunggu pembayaran sebelum 24 jam.",
+  PAID: "Pembayaran diterima dan stok dialokasikan.",
+  PROCESSING: "Pesanan sedang disiapkan.",
+  PACKED: "Pesanan sudah dikemas.",
+  SHIPPED: "Pesanan dikirim lewat ekspedisi.",
+  DELIVERED: "Pesanan diterima penerima.",
+  COMPLETED: "Pesanan selesai dan bisa diulas.",
+  CANCELLED: "Pesanan dibatalkan dan stok dilepas.",
+  RETURN: "Pengajuan retur sedang diproses.",
+  REFUNDED: "Dana sudah dikembalikan.",
+};
+
+export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
+  PENDING: "Menunggu Pembayaran",
+  SETTLEMENT: "Lunas",
+  EXPIRED: "Kedaluwarsa",
+  FAILED: "Gagal",
+  REFUNDED: "Dikembalikan",
+};
+
+export const CHANNEL_LABEL: Record<ChannelType, string> = {
+  WEBSITE: "Website",
+  APLIKASI: "Aplikasi",
+  SHOPEE: "Shopee",
+  WHATSAPP: "WhatsApp",
+  INSTAGRAM: "Instagram",
+  OFFLINE: "Offline",
+};
+
+export const RETURN_STATUS_LABEL: Record<ReturnStatus, string> = {
+  DIAJUKAN: "Diajukan",
+  DISETUJUI: "Disetujui",
+  DITOLAK: "Ditolak",
+  SELESAI: "Selesai",
+};
+
+export const PRODUCT_STATUS_LABEL: Record<ProductStatus, string> = {
+  DRAFT: "Draft",
+  PUBLISHED: "Published",
+  COMING_SOON: "Coming Soon",
+  ARCHIVED: "Archived",
+};
+
+export const BATCH_STATUS_LABEL: Record<BatchStatus, string> = {
+  PROTOTYPE: "Prototype",
+  PRODUKSI: "Produksi",
+  QC: "QC",
+  SELESAI: "Selesai",
+};
+
+export const QC_STATUS_LABEL: Record<QcStatus, string> = {
+  MENUNGGU: "Menunggu",
+  LOLOS: "Lolos",
+  GAGAL: "Gagal",
+};
+
+export interface MediaItem {
+  id: string;
+  /** Kosong berarti placeholder berlabel "Foto produk". */
+  url: string;
+  type: "image" | "video";
+  altText: string;
+  variantId?: string;
+  sortOrder: number;
+}
+
+export interface Variant {
+  id: string;
+  colorName: string;
+  colorHex: string;
+  sku: string;
+  price: number;
+  promoPrice?: number;
+  stokSiap: number;
+  reserved: number;
+  terjual: number;
+  cacat: number;
+  minimum: number;
+}
+
+export interface Product {
+  id: string;
+  code: string;
+  name: string;
+  slug: string;
+  description: string;
+  material: string;
+  size: string;
+  texture: string;
+  draping: string;
+  finishing: string;
+  careInstructions: string;
+  packaging: string;
+  weightGram: number;
+  basePrice: number;
+  promoPrice?: number;
+  isFeatured: boolean;
+  status: ProductStatus;
+  seoTitle?: string;
+  seoDescription?: string;
+  categorySlug: string;
+  collectionSlug?: string;
+  variants: Variant[];
+  media: MediaItem[];
+}
+
+export interface Category {
+  id: string;
+  name: string;
+  slug: string;
+}
+
+export interface Collection {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  heroImage: string;
+  launchDate?: string;
+  status: ProductStatus;
+  productSlugs: string[];
+}
+
+export interface Review {
+  id: string;
+  productSlug: string;
+  userName: string;
+  rating: number;
+  body: string;
+  photos: string[];
+  isApproved: boolean;
+  verified: boolean;
+  createdAt: string;
+}
+
+export interface OrderItemView {
+  id: string;
+  productName: string;
+  colorName: string;
+  sku: string;
+  unitPrice: number;
+  qty: number;
+  lineTotal: number;
+}
+
+export interface OrderView {
+  id: string;
+  orderNumber: string;
+  channel: ChannelType;
+  status: OrderStatus;
+  subtotal: number;
+  discount: number;
+  shippingFee: number;
+  total: number;
+  recipientName: string;
+  whatsapp: string;
+  city: string;
+  province: string;
+  courier?: string;
+  courierService?: string;
+  resi?: string;
+  resiStatus?: string;
+  trackingStatus?: string;
+  resiHistory?: TrackingStep[];
+  createdAt: string;
+  paymentDueAt?: string;
+  paidAt?: string;
+  items: OrderItemView[];
+}
+
+export interface TrackingStep {
+  time: string;
+  description: string;
+}
+
+export interface AddressView {
+  id: string;
+  label: string;
+  recipientName: string;
+  whatsapp: string;
+  province: string;
+  city: string;
+  district: string;
+  postalCode: string;
+  fullAddress: string;
+  isDefault: boolean;
+}
+
+export interface VoucherView {
+  id: string;
+  code: string;
+  type: VoucherType;
+  value: number;
+  minSpend: number;
+  quota?: number;
+  usedCount: number;
+  scope: VoucherScope;
+  startAt: string;
+  endAt: string;
+  isActive: boolean;
+}
+
+export interface ReturnRequestView {
+  id: string;
+  orderNumber: string;
+  reason: string;
+  photos: string[];
+  status: ReturnStatus;
+  adminNote?: string;
+  refundAmount?: number;
+  createdAt: string;
+}
+
+export interface CustomerView {
+  id: string;
+  name: string;
+  username: string;
+  email: string;
+  whatsapp: string;
+  city: string;
+  totalSpend: number;
+  completedOrders: number;
+  favoriteProduct: string;
+  segment: "VIP" | "Repeat" | "Baru";
+  reviewCount: number;
+  ticketCount: number;
+  createdAt: string;
+}
+
+export interface SupplierView {
+  id: string;
+  name: string;
+  contact: string;
+  phone: string;
+  price: number;
+  moq: number;
+  leadTimeDays: number;
+  qualityScore: number;
+}
+
+export interface BatchView {
+  id: string;
+  code: string;
+  productName: string;
+  supplierName: string;
+  qtyOrdered: number;
+  qtyReceived: number;
+  qtyPassedQc: number;
+  qcStatus: QcStatus;
+  status: BatchStatus;
+  costMaterial: number;
+  costLabel: number;
+  costHangtag: number;
+  costPackaging: number;
+  costOther: number;
+  createdAt: string;
+}
+
+export interface StockMovementView {
+  id: string;
+  sku: string;
+  colorName: string;
+  type:
+    | "MASUK"
+    | "KELUAR"
+    | "RESERVASI"
+    | "LEPAS_RESERVASI"
+    | "ALOKASI_TERJUAL"
+    | "CACAT"
+    | "RETUR";
+  qty: number;
+  refType: string;
+  refId: string;
+  note?: string;
+  createdAt: string;
+}
+
+export interface InventoryRow {
+  variantId: string;
+  productName: string;
+  colorName: string;
+  colorHex: string;
+  sku: string;
+  stokSiap: number;
+  reserved: number;
+  terjual: number;
+  cacat: number;
+  minimum: number;
+  hppUnit: number;
+}
+
+export interface FinanceEntry {
+  id: string;
+  date: string;
+  category: string;
+  amount: number;
+  note?: string;
+  kind: "pemasukan" | "pengeluaran" | "modal";
+}
+
+export interface ProfitAllocationView {
+  periodMonth: string;
+  totalProfit: number;
+  reinvestasi: number;
+  founder: number;
+  cadangan: number;
+  marketingRd: number;
+}
+
+export interface CampaignView {
+  id: string;
+  name: string;
+  type: string;
+  description?: string;
+  startAt: string;
+  endAt: string;
+  isActive: boolean;
+}
+
+export interface WaitlistEntryView {
+  id: string;
+  email: string;
+  productName: string;
+  colorName: string;
+  notifiedAt?: string;
+}
+
+export interface NotificationView {
+  id: string;
+  type: "ORDER" | "WEBHOOK_FAIL" | "STOCK_MIN" | "COMPLAINT";
+  title: string;
+  body: string;
+  readAt?: string;
+  createdAt: string;
+}
+
+export interface AuditLogView {
+  id: string;
+  actor: string;
+  action: string;
+  entity: string;
+  entityId: string;
+  createdAt: string;
+}
+
+export interface SessionUser {
+  id: string;
+  username: string;
+  name: string;
+  email: string;
+  whatsapp?: string;
+  role: Role;
+}
+
+export interface BagItemView {
+  variantId: string;
+  productSlug: string;
+  productName: string;
+  colorName: string;
+  colorHex: string;
+  sku: string;
+  price: number;
+  promoPrice?: number;
+  stokSiap: number;
+  reserved: number;
+  qty: number;
+  selected: boolean;
+}

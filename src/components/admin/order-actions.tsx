@@ -1,0 +1,115 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Dialog } from "@/components/ui/dialog";
+import { Dropdown } from "@/components/ui/dropdown";
+import { Field } from "@/components/auth/auth-form";
+import { showToast } from "@/components/ui/toast";
+import { ORDER_STATUS_LABEL } from "@/lib/types";
+import type { OrderStatus } from "@/lib/types";
+
+const transitions = [
+  "PAID",
+  "PROCESSING",
+  "PACKED",
+  "SHIPPED",
+  "DELIVERED",
+  "COMPLETED",
+  "CANCELLED",
+  "RETURN",
+  "REFUNDED",
+] as const;
+
+export function OrderActions({
+  orderNumber,
+  status,
+}: {
+  orderNumber: string;
+  status: OrderStatus;
+}) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [to, setTo] = useState<string>("PAID");
+  const [resi, setResi] = useState("");
+  const [busy, setBusy] = useState(false);
+  const canRefund = status === "PAID" || status === "RETURN" || status === "DELIVERED" || status === "COMPLETED";
+
+  async function submit() {
+    setBusy(true);
+    const res = await fetch("/api/admin/orders/status", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ orderNumber, to, resi: resi || undefined }),
+    });
+    const data = (await res.json()) as { ok: boolean; message?: string };
+    setBusy(false);
+    if (!data.ok) {
+      showToast(data.message ?? "Gagal mengubah status.", "error");
+      return;
+    }
+    setOpen(false);
+    showToast("Status pesanan diperbarui.");
+    router.refresh();
+  }
+
+  async function refundOrder() {
+    setBusy(true);
+    const res = await fetch("/api/admin/orders/refund", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ orderNumber, reason: "Refund per pesanan dari Admin Orders" }),
+    });
+    const data = (await res.json()) as { ok: boolean; message?: string };
+    setBusy(false);
+    if (!data.ok) {
+      showToast(data.message ?? "Gagal memproses refund.", "error");
+      return;
+    }
+    showToast("Refund diproses. Status menjadi Refunded.");
+    router.refresh();
+  }
+
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className="text-xs text-plum-700 underline">
+        Ubah Status
+      </button>
+      {canRefund ? (
+        <button type="button" onClick={refundOrder} disabled={busy} className="text-xs text-[#a83b3b] underline disabled:opacity-50">
+          Refund
+        </button>
+      ) : null}
+      <Dialog
+        open={open}
+        onClose={() => setOpen(false)}
+        title={`Ubah Status ${orderNumber}`}
+        footer={
+          <>
+            <button type="button" onClick={() => setOpen(false)} className="btn btn-ghost">Batal</button>
+            <button type="button" onClick={submit} disabled={busy} className="btn btn-primary">
+              {busy ? "Menyimpan..." : "Simpan"}
+            </button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <p className="text-xs text-cocoa-500">Status saat ini: {ORDER_STATUS_LABEL[status]}</p>
+          <Dropdown
+            label="Status baru"
+            value={to}
+            onChange={setTo}
+            options={transitions.map((t) => ({ value: t, label: ORDER_STATUS_LABEL[t] }))}
+          />
+          {to === "SHIPPED" ? (
+            <Field id="resi" label="Nomor resi" value={resi} onChange={setResi} hint="Diisi admin bila tracking ekspedisi belum tersedia." />
+          ) : null}
+          <p className="text-xs text-cocoa-500">
+            Perpindahan status mengikuti urutan Pending Payment sampai Completed.
+            Admin tidak dapat melompati status.
+          </p>
+        </div>
+      </Dialog>
+    </>
+  );
+}
