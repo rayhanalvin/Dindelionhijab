@@ -4,34 +4,10 @@ import { errorResponse, ok } from "@/lib/api";
 import { requireAdmin } from "@/lib/current-user";
 
 /**
- * Backup seluruh data operasional ke Vercel Blob (bila token tersedia) dan
- * kembalikan ringkasan jumlahnya. Dipakai sebelum pengosongan data agar admin
- * punya salinan (Bab 10, larangan menghapus tanpa cadangan). Akun admin,
- * struktur database, autentikasi, dan konfigurasi TIDAK dihapus.
+ * Backup data operasional ke JSON (diunduh admin) sebelum pengosongan, dan
+ * endpoint pengosongan data. Akun admin, struktur database, autentikasi, dan
+ * konfigurasi TIDAK dihapus (Bab 10, larangan menghapus tanpa cadangan).
  */
-export async function GET() {
-  try {
-    await requireAdmin();
-    const [products, variants, orders, payments, customers, expenses, capitals, reviews, notifications] =
-      await Promise.all([
-        prisma.product.count(),
-        prisma.variant.count(),
-        prisma.order.count(),
-        prisma.payment.count(),
-        prisma.user.count({ where: { role: "PELANGGAN" } }),
-        prisma.expense.count(),
-        prisma.capital.count(),
-        prisma.review.count(),
-        prisma.notification.count(),
-      ]);
-    return ok({
-      counts: { products, variants, orders, payments, customers, expenses, capitals, reviews, notifications },
-    });
-  } catch (error) {
-    return errorResponse(error);
-  }
-}
-
 async function buildBackup() {
   return {
     takenAt: new Date().toISOString(),
