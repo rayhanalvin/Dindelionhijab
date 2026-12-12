@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { User, Package, Heart, MapPin, Star, Ticket, RotateCcw } from "lucide-react";
+import { User, Package, Heart, MapPin, Star, Ticket, RotateCcw, Wallet } from "lucide-react";
 import { getCurrentUser } from "@/lib/current-user";
 
 export const dynamic = "force-dynamic";
@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 const items = [
   { href: "/akun/profil", label: "My Profile", icon: User, note: "Nama, WhatsApp, dan password" },
   { href: "/akun/pesanan", label: "My Orders", icon: Package, note: "Daftar pesananmu" },
+  { href: "/akun/pembayaran", label: "Pembayaran", icon: Wallet, note: "Tagihan dan riwayat pembayaran" },
   { href: "/akun/wishlist", label: "Wishlist", icon: Heart, note: "Produk favoritmu" },
   { href: "/akun/alamat", label: "My Addresses", icon: MapPin, note: "Alamat pengiriman" },
   { href: "/akun/ulasan", label: "My Reviews", icon: Star, note: "Ulasan yang kamu tulis" },

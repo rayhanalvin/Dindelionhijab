@@ -1118,10 +1118,3 @@ export const couriers = [
   { id: "sic", name: "SiCepat", services: [{ name: "REG", cost: 15000, eta: "2 sampai 4 hari" }] },
   { id: "jnt", name: "J&T Express", services: [{ name: "EZ", cost: 17000, eta: "3 sampai 4 hari" }] },
 ];
-
-export const paymentChannels = [
-  { id: "qris", name: "QRIS", note: "Scan sekali, berlaku semua e-wallet" },
-  { id: "va", name: "Virtual Account", note: "BCA, BNI, BRI, Mandiri" },
-  { id: "transfer", name: "Transfer Bank", note: "Transfer manual sesuai nominal" },
-  { id: "ewallet", name: "E-Wallet", note: "GoPay, OVO, DANA, ShopeePay" },
-];

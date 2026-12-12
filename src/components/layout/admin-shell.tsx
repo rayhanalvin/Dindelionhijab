@@ -9,6 +9,7 @@ import {
   ShoppingCart,
   Package,
   Boxes,
+  CreditCard,
   Factory,
   Users,
   Wallet,
@@ -28,6 +29,7 @@ import { NotificationBell, type AppNotification } from "@/components/layout/noti
 const menu = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/orders", label: "Orders", icon: ShoppingCart },
+  { href: "/admin/payments", label: "Pembayaran", icon: CreditCard },
   { href: "/admin/products", label: "Products", icon: Package },
   { href: "/admin/inventory", label: "Inventory", icon: Boxes },
   { href: "/admin/production", label: "Production & Suppliers", icon: Factory },

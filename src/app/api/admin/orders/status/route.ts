@@ -20,6 +20,7 @@ const bodySchema = z.object({
     "REFUNDED",
   ]),
   resi: z.string().trim().optional(),
+  note: z.string().trim().max(500).optional(),
 });
 
 /** Ubah status pesanan dengan urutan yang dijaga (Bab 6 bagian Q dan U). */
@@ -35,6 +36,7 @@ export async function POST(request: Request) {
 
     const result = await transitionOrderStatus(order.id, data.to as OrderStatus, {
       resi: data.resi,
+      note: data.note,
       actorId: admin.id,
     });
     if (!result.ok) {

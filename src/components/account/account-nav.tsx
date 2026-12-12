@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { User, Package, Heart, MapPin, Star, Ticket, RotateCcw, LayoutGrid, MessageCircle } from "lucide-react";
+import { User, Package, Heart, MapPin, Star, Ticket, RotateCcw, LayoutGrid, MessageCircle, Wallet } from "lucide-react";
 
 const menu = [
   { href: "/akun", label: "Ringkasan", icon: LayoutGrid },
   { href: "/akun/profil", label: "My Profile", icon: User },
   { href: "/akun/chat", label: "Chat Admin", icon: MessageCircle },
   { href: "/akun/pesanan", label: "My Orders", icon: Package },
+  { href: "/akun/pembayaran", label: "Pembayaran", icon: Wallet },
   { href: "/akun/wishlist", label: "Wishlist", icon: Heart },
   { href: "/akun/alamat", label: "My Addresses", icon: MapPin },
   { href: "/akun/ulasan", label: "My Reviews", icon: Star },

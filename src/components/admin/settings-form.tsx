@@ -8,15 +8,12 @@ import { showToast } from "@/components/ui/toast";
 
 export function SettingsForm({
   store,
-  payment,
   shipping,
 }: {
   store: { name: string; address: string; whatsapp: string; email: string; instagram: string; tiktok: string };
-  payment: Record<string, boolean>;
   shipping: Record<string, boolean>;
 }) {
   const [s, setS] = useState(store);
-  const [pay, setPay] = useState(payment);
   const [ship, setShip] = useState(shipping);
   const [notifEmail, setNotifEmail] = useState(store.email);
   const [loading, setLoading] = useState(false);
@@ -26,7 +23,7 @@ export function SettingsForm({
     const res = await fetch("/api/admin/settings", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ store: s, payment: pay, shipping: ship, notifEmail }),
+      body: JSON.stringify({ store: s, shipping: ship, notifEmail }),
     });
     const data = (await res.json()) as { ok: boolean; message?: string };
     setLoading(false);
@@ -56,32 +53,11 @@ export function SettingsForm({
       </Card>
 
       <Card title="Payment">
-        <p className="mb-3 text-xs text-cocoa-500">
-          Kanal yang aktif. Kunci rahasia tidak ditampilkan kembali setelah
-          disimpan dan hanya ada di variabel lingkungan server.
+        <p className="text-sm text-cocoa-500">
+          Metode pembayaran dan rekening tujuan diatur di kartu Pengaturan
+          Pembayaran, sehingga perubahan langsung tersinkronisasi ke Checkout dan
+          halaman Pembayaran pelanggan.
         </p>
-        <ul className="space-y-3">
-          {[
-            { key: "qris", label: "QRIS" },
-            { key: "va", label: "Virtual Account" },
-            { key: "transfer", label: "Transfer Bank" },
-            { key: "ewallet", label: "E-Wallet" },
-          ].map((c) => (
-            <li key={c.key} className="flex items-center justify-between">
-              <span className="text-sm text-cocoa-600">{c.label}</span>
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={Boolean(pay[c.key])}
-                  onChange={(e) => setPay({ ...pay, [c.key]: e.target.checked })}
-                  className="h-4 w-4 accent-plum"
-                  aria-label={`Aktifkan ${c.label}`}
-                />
-                {pay[c.key] ? "Aktif" : "Nonaktif"}
-              </label>
-            </li>
-          ))}
-        </ul>
       </Card>
 
       <Card title="Shipping">

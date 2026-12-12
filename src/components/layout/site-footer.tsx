@@ -1,12 +1,9 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Instagram, Mail, Music2 } from "lucide-react";
+import { SocialLinks } from "@/components/ui/social-links";
+import { whatsappLink, mailtoLink, type Contacts } from "@/lib/contacts";
 
-export function SiteFooter({
-  contacts,
-}: {
-  contacts: { whatsapp: string; email: string; instagram: string; tiktok: string };
-}) {
+export function SiteFooter({ contacts }: { contacts: Contacts }) {
   return (
     <footer className="border-t border-plum-100 bg-plum-50">
       <div className="wrap grid gap-10 py-14 md:grid-cols-4">
@@ -19,39 +16,13 @@ export function SiteFooter({
             Pashmina Viscose Modal untuk harimu. Koleksi The Romantic Edit sudah
             tersedia.
           </p>
-          <div className="mt-4 flex gap-3">
-            <a
-              href={contacts.instagram}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Instagram @dindelionhijab"
-              className="rounded-[8px] p-2 text-cocoa-600 transition-colors hover:bg-plum-100"
-            >
-              <Instagram aria-hidden="true" size={20} />
-            </a>
-            <a
-              href={contacts.tiktok}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="TikTok @dindelionhijab"
-              className="rounded-[8px] p-2 text-cocoa-600 transition-colors hover:bg-plum-100"
-            >
-              <Music2 aria-hidden="true" size={20} />
-            </a>
-            <a
-              href={`mailto:${contacts.email}`}
-              aria-label={`Email ${contacts.email}`}
-              className="rounded-[8px] p-2 text-cocoa-600 transition-colors hover:bg-plum-100"
-            >
-              <Mail aria-hidden="true" size={20} />
-            </a>
-          </div>
+          <SocialLinks contacts={contacts} className="mt-4" />
         </div>
 
         <div>
           <h3 className="text-base">Jelajahi</h3>
           <ul className="mt-3 space-y-2 text-sm text-cocoa-600">
-            <li><Link href="/explore" className="transition-colors hover:text-plum-700">Explore</Link></li>
+            <li><Link href="/explore" className="transition-colors hover:text-plum-700">Produk Kami</Link></li>
             <li><Link href="/explore/collections" className="transition-colors hover:text-plum-700">Collections</Link></li>
             <li><Link href="/explore/style-guide" className="transition-colors hover:text-plum-700">Style Guide</Link></li>
             <li><Link href="/explore/produk" className="transition-colors hover:text-plum-700">Detail Produk</Link></li>
@@ -71,8 +42,16 @@ export function SiteFooter({
         <div>
           <h3 className="text-base">Kontak</h3>
           <ul className="mt-3 space-y-2 text-sm text-cocoa-600">
-            <li>WhatsApp {contacts.whatsapp}</li>
-            <li>{contacts.email}</li>
+            <li>
+              <a href={whatsappLink(contacts.whatsapp)} target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-plum-700">
+                WhatsApp {contacts.whatsapp}
+              </a>
+            </li>
+            <li>
+              <a href={mailtoLink(contacts.email)} className="transition-colors hover:text-plum-700">
+                {contacts.email}
+              </a>
+            </li>
             <li>Instagram dan TikTok @dindelionhijab</li>
           </ul>
         </div>

@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { Menu, ShoppingBag, User, X, Search, Package } from "lucide-react";
+import { Menu, ShoppingBag, User, X, Search, Package, ChevronDown, Layers, Sparkles, ListTree } from "lucide-react";
 import { useSession } from "@/lib/session";
 import { useBag } from "@/lib/bag";
 import { AccountMenu } from "@/components/layout/account-menu";
@@ -12,12 +12,26 @@ import { NotificationBell } from "@/components/layout/notification-bell";
 import { ChatWidget } from "@/components/layout/chat-widget";
 import { showToast } from "@/components/ui/toast";
 
+/** Submenu Produk Kami (Bab 6 bagian H): Detail Produk, Style Guide, Collections. */
+const produkSubmenu = [
+  { href: "/explore", label: "Product Details", icon: Layers },
+  { href: "/explore/style-guide", label: "Style Guide", icon: Sparkles },
+  { href: "/explore/collections", label: "Collections", icon: ListTree },
+];
+
 const publicNav = [
   { href: "/", label: "Home" },
   { href: "/tentang-kami", label: "Tentang Kami" },
-  { href: "/explore", label: "Explore" },
+  { href: "/explore", label: "Produk Kami", hasMenu: true },
   { href: "/customer-care", label: "Customer Care" },
 ];
+
+/** Tentukan apakah sebuah tautan navigasi aktif dari pathname sekarang. */
+function isActive(href: string, pathname: string): boolean {
+  if (href === "/") return pathname === "/";
+  if (href === "/akun") return pathname === "/akun" || pathname.startsWith("/akun/");
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
 
 export function AnnouncementBar({ text }: { text: string }) {
   // Teks maksimal 120 karakter; bila kosong, bar tidak ditampilkan (Bab 6 bagian A).
@@ -35,12 +49,16 @@ export function SiteHeader({ announcement = "" }: { announcement?: string }) {
   const { count: bagCount } = useBag();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [produkOpen, setProdukOpen] = useState(false);
+  const [produkMobileOpen, setProdukMobileOpen] = useState(false);
   const pathname = usePathname();
   const [lastPath, setLastPath] = useState(pathname);
+  const produkRef = useRef<HTMLDivElement>(null);
 
   if (pathname !== lastPath) {
     setLastPath(pathname);
     setOpen(false);
+    setProdukOpen(false);
   }
 
   useEffect(() => {
@@ -50,6 +68,24 @@ export function SiteHeader({ announcement = "" }: { announcement?: string }) {
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, []);
+
+  useEffect(() => {
+    if (!produkOpen) return;
+    const onClick = (event: MouseEvent) => {
+      if (produkRef.current && !produkRef.current.contains(event.target as Node)) {
+        setProdukOpen(false);
+      }
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setProdukOpen(false);
+    };
+    document.addEventListener("mousedown", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [produkOpen]);
 
   return (
     <>
@@ -62,17 +98,72 @@ export function SiteHeader({ announcement = "" }: { announcement?: string }) {
           </Link>
 
           <nav aria-label="Navigasi utama" className="hidden items-center gap-7 lg:flex">
-            {publicNav.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`link-underline text-sm ${
-                  pathname === item.href ? "text-plum-700" : "text-cocoa-600"
-                }`}
-              >
-                {item.label}
-              </Link>
-            ))}
+            {publicNav.map((item) => {
+              const active = isActive(item.href, pathname);
+              if (item.hasMenu) {
+                return (
+                  <div key={item.href} className="relative" ref={produkRef}>
+                    <button
+                      type="button"
+                      onClick={() => setProdukOpen((v) => !v)}
+                      aria-haspopup="menu"
+                      aria-expanded={produkOpen}
+                      className={`flex items-center gap-1 text-sm transition-colors ${
+                        active || produkOpen ? "text-plum-700" : "text-cocoa-600 hover:text-plum-700"
+                      }`}
+                    >
+                      {item.label}
+                      <ChevronDown
+                        aria-hidden="true"
+                        size={14}
+                        className={`transition-transform ${produkOpen ? "rotate-180" : ""}`}
+                      />
+                    </button>
+                    {produkOpen ? (
+                      <div
+                        role="menu"
+                        aria-label="Menu Produk Kami"
+                        className="card absolute left-0 z-40 mt-2 w-56 p-1.5 shadow-[0_8px_24px_rgba(89,64,57,0.12)]"
+                      >
+                        {produkSubmenu.map((sub) => {
+                          const subActive = isActive(sub.href, pathname);
+                          const Icon = sub.icon;
+                          return (
+                            <Link
+                              key={sub.href}
+                              href={sub.href}
+                              role="menuitem"
+                              aria-current={subActive ? "page" : undefined}
+                              onClick={() => setProdukOpen(false)}
+                              className={`flex items-center gap-2 rounded-[8px] px-3 py-2 text-sm transition-colors ${
+                                subActive
+                                  ? "bg-plum-200/60 font-medium text-plum-800"
+                                  : "text-cocoa-700 hover:bg-plum-50"
+                              }`}
+                            >
+                              <Icon aria-hidden="true" size={16} className="shrink-0 text-plum-600" />
+                              {sub.label}
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              }
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`text-sm transition-colors ${
+                    active ? "text-plum-700 underline decoration-plum-600 decoration-2 underline-offset-[6px]" : "text-cocoa-600 hover:text-plum-700"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
           </nav>
 
           <div className="flex items-center gap-3">
@@ -159,28 +250,79 @@ export function SiteHeader({ announcement = "" }: { announcement?: string }) {
                 <X aria-hidden="true" size={20} />
               </button>
             </div>
-            {publicNav.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="rounded-[8px] px-3 py-3 text-sm transition-colors hover:bg-plum-50"
-              >
-                {item.label}
-              </Link>
-            ))}
+            {publicNav.map((item) => {
+              const active = isActive(item.href, pathname);
+              if (item.hasMenu) {
+                return (
+                  <div key={item.href}>
+                    <button
+                      type="button"
+                      onClick={() => setProdukMobileOpen((v) => !v)}
+                      aria-expanded={produkMobileOpen}
+                      className={`flex w-full items-center justify-between rounded-[8px] px-3 py-3 text-sm transition-colors ${
+                        active ? "bg-plum-200/50 font-medium text-plum-800" : "hover:bg-plum-50"
+                      }`}
+                    >
+                      {item.label}
+                      <ChevronDown
+                        aria-hidden="true"
+                        size={16}
+                        className={`transition-transform ${produkMobileOpen ? "rotate-180" : ""}`}
+                      />
+                    </button>
+                    {produkMobileOpen ? (
+                      <div className="mt-1 ml-2 space-y-1 border-l border-plum-100 pl-2">
+                        {produkSubmenu.map((sub) => {
+                          const subActive = isActive(sub.href, pathname);
+                          const Icon = sub.icon;
+                          return (
+                            <Link
+                              key={sub.href}
+                              href={sub.href}
+                              aria-current={subActive ? "page" : undefined}
+                              className={`flex items-center gap-2 rounded-[8px] px-3 py-2.5 text-sm transition-colors ${
+                                subActive ? "bg-plum-200/50 font-medium text-plum-800" : "hover:bg-plum-50"
+                              }`}
+                            >
+                              <Icon aria-hidden="true" size={16} className="shrink-0 text-plum-600" />
+                              {sub.label}
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              }
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`rounded-[8px] px-3 py-3 text-sm transition-colors ${
+                    active ? "bg-plum-200/50 font-medium text-plum-800" : "hover:bg-plum-50"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
             <hr className="hairline my-2 border-t" />
             {user ? (
               <>
-                <Link href="/bag" className="rounded-[8px] px-3 py-3 text-sm transition-colors hover:bg-plum-50">
+                <Link href="/bag" aria-current={pathname === "/bag" ? "page" : undefined} className={`rounded-[8px] px-3 py-3 text-sm transition-colors ${pathname === "/bag" ? "bg-plum-200/50 font-medium text-plum-800" : "hover:bg-plum-50"}`}>
                   Shopping Bag
                 </Link>
-                <Link href="/track-order" className="rounded-[8px] px-3 py-3 text-sm transition-colors hover:bg-plum-50">
+                <Link href="/track-order" aria-current={isActive("/track-order", pathname) ? "page" : undefined} className={`rounded-[8px] px-3 py-3 text-sm transition-colors ${isActive("/track-order", pathname) ? "bg-plum-200/50 font-medium text-plum-800" : "hover:bg-plum-50"}`}>
                   Track Order
                 </Link>
-                <Link href="/akun/chat" className="rounded-[8px] px-3 py-3 text-sm transition-colors hover:bg-plum-50">
+                <Link href="/akun/pembayaran" aria-current={pathname === "/akun/pembayaran" ? "page" : undefined} className={`rounded-[8px] px-3 py-3 text-sm transition-colors ${pathname === "/akun/pembayaran" ? "bg-plum-200/50 font-medium text-plum-800" : "hover:bg-plum-50"}`}>
+                  Pembayaran
+                </Link>
+                <Link href="/akun/chat" aria-current={pathname === "/akun/chat" ? "page" : undefined} className={`rounded-[8px] px-3 py-3 text-sm transition-colors ${pathname === "/akun/chat" ? "bg-plum-200/50 font-medium text-plum-800" : "hover:bg-plum-50"}`}>
                   Chat Admin
                 </Link>
-                <Link href="/akun" className="rounded-[8px] px-3 py-3 text-sm transition-colors hover:bg-plum-50">
+                <Link href="/akun" aria-current={pathname === "/akun" ? "page" : undefined} className={`rounded-[8px] px-3 py-3 text-sm transition-colors ${pathname === "/akun" ? "bg-plum-200/50 font-medium text-plum-800" : "hover:bg-plum-50"}`}>
                   Account Menu
                 </Link>
                 <Link href="/akun" className="rounded-[8px] px-3 py-3 text-sm transition-colors hover:bg-plum-50">

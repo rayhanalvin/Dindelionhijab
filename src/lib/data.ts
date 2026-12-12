@@ -194,10 +194,6 @@ export async function loadStoreSetting() {
   }>("store");
 }
 
-export async function loadPaymentSetting() {
-  return getSetting<Record<string, boolean>>("payment");
-}
-
 export async function loadShippingSetting() {
   return getSetting<Record<string, boolean>>("shipping");
 }
@@ -245,6 +241,7 @@ export function toOrderView(order: {
   paymentDueAt: Date | null;
   paidAt: Date | null;
   items: { id: string; productName: string; colorName: string; sku: string; unitPrice: number; qty: number; lineTotal: number }[];
+  events?: { id: string; status: string; label: string; note: string | null; courier: string | null; resi: string | null; createdAt: Date }[];
   shipment?: { resi: string | null; trackingStatus: string | null; courier: string; service: string } | null;
 }): OrderView {
   return {
@@ -267,6 +264,15 @@ export function toOrderView(order: {
     createdAt: order.createdAt.toISOString(),
     paymentDueAt: order.paymentDueAt?.toISOString(),
     paidAt: order.paidAt?.toISOString(),
+    events: order.events?.map((e) => ({
+      id: e.id,
+      status: e.status,
+      label: e.label,
+      note: e.note,
+      courier: e.courier,
+      resi: e.resi,
+      createdAt: e.createdAt.toISOString(),
+    })),
     items: order.items.map((i) => ({
       id: i.id,
       productName: i.productName,

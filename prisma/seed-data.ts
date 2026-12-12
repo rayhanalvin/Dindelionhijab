@@ -414,10 +414,10 @@ async function main() {
       value: {
         name: "Dindelion Hijab (uji)",
         address: "Kecamatan Contoh, Kota Contoh (uji)",
-        whatsapp: "0800XXXXXXXX",
-        email: "care@contoh.test",
-        instagram: "https://instagram.com/dindelionhijab",
-        tiktok: "https://tiktok.com/@dindelionhijab",
+        whatsapp: "085882076908",
+        email: "dindelionhijab@gmail.com",
+        instagram: "https://www.instagram.com/dindelionhijab?fqnt=MXExMXdrbWtuZjNsNA==",
+        tiktok: "https://www.tiktok.com/@dindelionhijab?_r=1&_t=ZS-9CALiqMkVJF",
       },
     },
   });

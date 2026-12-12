@@ -8,7 +8,10 @@ import { createSnapTransaction, hasMidtransKey } from "@/lib/midtrans";
 export async function POST(request: Request) {
   try {
     const user = await requireUser();
-    const { orderNumber } = (await request.json()) as { orderNumber?: string };
+    const { orderNumber, paymentMethodId } = (await request.json()) as {
+      orderNumber?: string;
+      paymentMethodId?: string;
+    };
     if (!orderNumber) {
       return NextResponse.json({ ok: false, message: "orderNumber wajib ada." }, { status: 400 });
     }
@@ -24,6 +27,40 @@ export async function POST(request: Request) {
     }
     if (order.status !== "PENDING_PAYMENT") {
       return NextResponse.json({ ok: false, message: "Pesanan ini tidak menunggu pembayaran." }, { status: 400 });
+    }
+
+    // Metode manual (transfer bank dll) tidak memakai gateway: pelanggan
+    // mengunggah bukti lewat /api/payment/submit.
+    const method = paymentMethodId
+      ? await prisma.paymentMethod.findUnique({ where: { id: paymentMethodId } })
+      : null;
+    if (method && method.type === "TRANSFER_MANUAL") {
+      await prisma.payment.upsert({
+        where: { providerOrderId: order.orderNumber },
+        update: {
+          provider: "manual",
+          method: method.type,
+          methodLabel: method.provider,
+          accountNumber: method.accountNumber,
+          accountName: method.accountName,
+        },
+        create: {
+          orderId: order.id,
+          provider: "manual",
+          providerOrderId: order.orderNumber,
+          method: method.type,
+          methodLabel: method.provider,
+          accountNumber: method.accountNumber,
+          accountName: method.accountName,
+          status: "PENDING",
+          grossAmount: order.total,
+        },
+      });
+      return NextResponse.json({
+        ok: true,
+        mode: "proof",
+        message: "Silakan transfer ke rekening tujuan lalu unggah bukti pembayaran.",
+      });
     }
 
     if (!hasMidtransKey()) {

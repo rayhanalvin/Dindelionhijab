@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { Instagram, Leaf, Ruler, ShieldCheck, Sparkles } from "lucide-react";
+import { Leaf, Ruler, ShieldCheck, Sparkles } from "lucide-react";
 import { CampaignCarousel, type CarouselSlide } from "@/components/home/campaign-carousel";
 import { RunningImage } from "@/components/home/running-image";
 import { ProductCard } from "@/components/ui/product-card";
 import { Section, SectionHeading } from "@/components/ui/section";
 import { MediaFrame } from "@/components/ui/photo-placeholder";
 import { RatingStars } from "@/components/ui/badges";
+import { SocialLinks } from "@/components/ui/social-links";
 import {
   listFeaturedProducts,
   listCollections,
@@ -14,6 +15,7 @@ import {
   loadRunningImages,
   loadStoreSetting,
 } from "@/lib/data";
+import { resolveContacts } from "@/lib/contacts";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -255,27 +257,7 @@ export default async function HomePage() {
           <p className="measure text-sm text-plum-100">
             Lihat koleksi terbaru, tutorial, dan gaya harian di Instagram dan TikTok @dindelionhijab.
           </p>
-          <div className="flex gap-3">
-            <a
-              href={store?.instagram ?? "https://instagram.com/dindelionhijab"}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn"
-              style={{ backgroundColor: "#FAF5EC", color: "#813A50" }}
-            >
-              <Instagram aria-hidden="true" size={18} />
-              Instagram
-            </a>
-            <a
-              href={store?.tiktok ?? "https://tiktok.com/@dindelionhijab"}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn"
-              style={{ backgroundColor: "#FAF5EC", color: "#813A50" }}
-            >
-              TikTok
-            </a>
-          </div>
+          <SocialLinks contacts={resolveContacts(store)} variant="button" className="justify-center" />
         </div>
       </Section>
     </>

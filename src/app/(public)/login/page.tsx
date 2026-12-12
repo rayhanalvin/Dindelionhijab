@@ -18,9 +18,16 @@ function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
   const from = params.get("dari");
+  const oauthError = params.get("error");
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(
+    oauthError
+      ? oauthError === "AccessDenied" || oauthError === "OAuthCallbackError"
+        ? "Masuk dengan Google diblokir. Pastikan aplikasi OAuth sudah Published, akunmu termasuk Test Users, dan Redirect URI sesuai domain produksi. Lihat panduan di Customer Care."
+        : "Masuk dengan Google gagal. Coba lagi atau gunakan username dan password."
+      : "",
+  );
 
   const { loading, handle } = useFormSubmit(async () => {
     setError("");

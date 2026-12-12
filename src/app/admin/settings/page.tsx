@@ -1,25 +1,27 @@
 import { PageHeader, Card } from "@/components/admin/admin-ui";
 import { StatusBadge } from "@/components/ui/badges";
 import { SettingsForm } from "@/components/admin/settings-form";
+import { PaymentMethodsManager } from "@/components/admin/payment-methods-manager";
 import { adminAuditLogs } from "@/lib/admin-queries";
-import { loadPaymentSetting, loadShippingSetting, loadStoreSetting } from "@/lib/data";
+import { loadShippingSetting, loadStoreSetting } from "@/lib/data";
+import { prisma } from "@/lib/prisma";
 import { formatDateTime } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminSettingsPage() {
-  const [store, payment, shipping, logs] = await Promise.all([
+  const [store, shipping, logs, methods] = await Promise.all([
     loadStoreSetting(),
-    loadPaymentSetting(),
     loadShippingSetting(),
     adminAuditLogs(),
+    prisma.paymentMethod.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }),
   ]);
 
   return (
     <div>
       <PageHeader
         title="Settings"
-        subtitle="Profil toko, payment, shipping, akun, keamanan, notifikasi, dan media sosial."
+        subtitle="Profil toko, pengaturan pembayaran, shipping, akun, keamanan, notifikasi, dan media sosial."
       />
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -34,8 +36,21 @@ export default async function AdminSettingsPage() {
               tiktok: "",
             }
           }
-          payment={payment ?? { qris: true, va: true, transfer: true, ewallet: false }}
           shipping={shipping ?? { jne: true, sic: true, jnt: false }}
+        />
+
+        <PaymentMethodsManager
+          methods={methods.map((m) => ({
+            id: m.id,
+            type: m.type,
+            provider: m.provider,
+            logoUrl: m.logoUrl,
+            accountNumber: m.accountNumber,
+            accountName: m.accountName,
+            instructions: m.instructions,
+            isActive: m.isActive,
+            sortOrder: m.sortOrder,
+          }))}
         />
 
         <Card title="Audit Log Terbaru">

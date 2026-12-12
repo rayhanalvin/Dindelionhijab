@@ -35,6 +35,7 @@ enum OrderStatus {
 
 enum PaymentStatus {
   PENDING
+  AWAITING_VERIFICATION
   SETTLEMENT
   EXPIRED
   FAILED
@@ -300,6 +301,7 @@ model Order {
   user           User?       @relation(fields: [userId], references: [id])
   items          OrderItem[]
   payments       Payment[]
+  events         OrderEvent[]
   shipment       Shipment?
   returns        ReturnRequest[]
   refunds        Refund[]
@@ -328,6 +330,14 @@ model Payment {
   providerOrderId String        @unique
   transactionId   String?       @unique
   method          String?
+  methodLabel     String?
+  accountNumber   String?
+  accountName     String?
+  senderName      String?
+  proofUrl        String?
+  submittedAt     DateTime?
+  verifiedAt      DateTime?
+  verifiedById    String?
   snapToken       String?
   status          PaymentStatus @default(PENDING)
   grossAmount     Int
@@ -335,6 +345,35 @@ model Payment {
   rawNotification Json?
   createdAt       DateTime      @default(now())
   order           Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+/// Metode pembayaran dan rekening tujuan yang diatur admin (Bab 6 bagian C).
+model PaymentMethod {
+  id            String   @id @default(cuid())
+  type          String
+  provider      String
+  logoUrl       String   @default("")
+  accountNumber String   @default("")
+  accountName   String   @default("")
+  instructions  String   @default("")
+  isActive      Boolean  @default(true)
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+/// Riwayat tahapan pesanan untuk timeline pelanggan (Bab 6 bagian Q).
+model OrderEvent {
+  id        String   @id @default(cuid())
+  orderId   String
+  status    String
+  label     String
+  note      String?
+  courier   String?
+  resi      String?
+  actorId   String?
+  createdAt DateTime @default(now())
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
 }
 
 model WebhookEvent {

@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { MessageCircle, Mail } from "lucide-react";
 import { Section, SectionHeading } from "@/components/ui/section";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
+import { SocialLinks } from "@/components/ui/social-links";
 import { loadContent, loadStoreSetting } from "@/lib/data";
+import { resolveContacts, whatsappLink } from "@/lib/contacts";
 
 export const dynamic = "force-dynamic";
 
@@ -15,8 +17,9 @@ export const metadata: Metadata = {
 export default async function CustomerCarePage() {
   const [content, store] = await Promise.all([loadContent(), loadStoreSetting()]);
   const faqs = parseFaq(content.faq);
-  const whatsapp = store?.whatsapp ?? "0800XXXXXXXX";
-  const email = store?.email ?? "care@contoh.test";
+  const contacts = resolveContacts(store);
+  const whatsapp = contacts.whatsapp;
+  const email = contacts.email;
 
   const guides = {
     pembelian: [
@@ -53,7 +56,7 @@ export default async function CustomerCarePage() {
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <a
-            href={`https://wa.me/${whatsapp.replace(/\D/g, "")}`}
+            href={whatsappLink(whatsapp)}
             target="_blank"
             rel="noopener noreferrer"
             className="btn btn-primary"
@@ -66,8 +69,9 @@ export default async function CustomerCarePage() {
             Email
           </a>
         </div>
+        <SocialLinks contacts={contacts} className="mt-4" />
         <p className="mt-3 text-xs text-cocoa-500">
-          Nomor WhatsApp {whatsapp} dan email {email} masih data uji sebelum rilis.
+          WhatsApp {whatsapp} dan email {email}.
         </p>
       </Section>
 

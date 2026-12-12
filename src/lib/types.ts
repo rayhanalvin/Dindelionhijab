@@ -16,6 +16,7 @@ export type OrderStatus =
 
 export type PaymentStatus =
   | "PENDING"
+  | "AWAITING_VERIFICATION"
   | "SETTLEMENT"
   | "EXPIRED"
   | "FAILED"
@@ -51,21 +52,21 @@ export const ORDER_STATUS_FLOW: OrderStatus[] = [
 ];
 
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
-  PENDING_PAYMENT: "Pending Payment",
-  PAID: "Paid",
-  PROCESSING: "Processing",
-  PACKED: "Packed",
-  SHIPPED: "Shipped",
-  DELIVERED: "Delivered",
-  COMPLETED: "Completed",
-  CANCELLED: "Cancelled",
-  RETURN: "Return",
-  REFUNDED: "Refunded",
+  PENDING_PAYMENT: "Menunggu Pembayaran",
+  PAID: "Pembayaran Terverifikasi",
+  PROCESSING: "Pesanan Diproses",
+  PACKED: "Pesanan Dikemas",
+  SHIPPED: "Pesanan Dikirim",
+  DELIVERED: "Pesanan Diterima",
+  COMPLETED: "Pesanan Selesai",
+  CANCELLED: "Dibatalkan",
+  RETURN: "Retur",
+  REFUNDED: "Refund",
 };
 
 export const ORDER_STATUS_DESCRIPTION: Record<OrderStatus, string> = {
   PENDING_PAYMENT: "Pesanan dibuat, menunggu pembayaran sebelum 24 jam.",
-  PAID: "Pembayaran diterima dan stok dialokasikan.",
+  PAID: "Pembayaran terverifikasi dan stok dialokasikan.",
   PROCESSING: "Pesanan sedang disiapkan.",
   PACKED: "Pesanan sudah dikemas.",
   SHIPPED: "Pesanan dikirim lewat ekspedisi.",
@@ -78,7 +79,8 @@ export const ORDER_STATUS_DESCRIPTION: Record<OrderStatus, string> = {
 
 export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
   PENDING: "Menunggu Pembayaran",
-  SETTLEMENT: "Lunas",
+  AWAITING_VERIFICATION: "Menunggu Verifikasi",
+  SETTLEMENT: "Berhasil",
   EXPIRED: "Kedaluwarsa",
   FAILED: "Gagal",
   REFUNDED: "Dikembalikan",
@@ -231,7 +233,18 @@ export interface OrderView {
   createdAt: string;
   paymentDueAt?: string;
   paidAt?: string;
+  events?: OrderEventView[];
   items: OrderItemView[];
+}
+
+export interface OrderEventView {
+  id: string;
+  status: string;
+  label: string;
+  note?: string | null;
+  courier?: string | null;
+  resi?: string | null;
+  createdAt: string;
 }
 
 export interface TrackingStep {

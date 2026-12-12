@@ -32,6 +32,7 @@ export function OrderActions({
   const [open, setOpen] = useState(false);
   const [to, setTo] = useState<string>("PAID");
   const [resi, setResi] = useState("");
+  const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const canRefund = status === "PAID" || status === "RETURN" || status === "DELIVERED" || status === "COMPLETED";
 
@@ -40,7 +41,7 @@ export function OrderActions({
     const res = await fetch("/api/admin/orders/status", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ orderNumber, to, resi: resi || undefined }),
+      body: JSON.stringify({ orderNumber, to, resi: resi || undefined, note: note || undefined }),
     });
     const data = (await res.json()) as { ok: boolean; message?: string };
     setBusy(false);
@@ -104,9 +105,10 @@ export function OrderActions({
           {to === "SHIPPED" ? (
             <Field id="resi" label="Nomor resi" value={resi} onChange={setResi} hint="Diisi admin bila tracking ekspedisi belum tersedia." />
           ) : null}
+          <Field id="note" label="Keterangan (opsional)" value={note} onChange={setNote} hint="Muncul pada timeline pelanggan." />
           <p className="text-xs text-cocoa-500">
-            Perpindahan status mengikuti urutan Pending Payment sampai Completed.
-            Admin tidak dapat melompati status.
+            Perpindahan status mengikuti urutan Menunggu Pembayaran sampai Pesanan
+            Selesai. Admin tidak dapat melompati status.
           </p>
         </div>
       </Dialog>

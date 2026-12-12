@@ -101,7 +101,7 @@ export function AuthCard({
   );
 }
 
-export function GoogleButton({ label }: { label: string }) {
+export function GoogleButton({ label, callbackUrl = "/" }: { label: string; callbackUrl?: string }) {
   const [loading, setLoading] = useState(false);
   return (
     <button
@@ -111,7 +111,8 @@ export function GoogleButton({ label }: { label: string }) {
       onClick={async () => {
         setLoading(true);
         try {
-          await signIn("google", { callbackUrl: "/" });
+          // Pelanggan selalu diarahkan ke Home setelah masuk (Bab 6 bagian E).
+          await signIn("google", { callbackUrl });
         } catch {
           showToast("Gagal membuka Google. Coba lagi.", "error");
           setLoading(false);

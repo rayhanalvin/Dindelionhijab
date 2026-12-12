@@ -2,6 +2,7 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { ToastRegion } from "@/components/ui/toast";
 import { loadContent, loadStoreSetting } from "@/lib/data";
+import { resolveContacts } from "@/lib/contacts";
 
 /**
  * Halaman publik selalu dirender saat diminta. Ini menjaga konten dan
@@ -28,12 +29,7 @@ export default async function PublicLayout({ children }: { children: React.React
   } catch (error) {
     console.error("[public-layout] gagal memuat konten atau profil toko", error);
   }
-  const contacts = {
-    whatsapp: store?.whatsapp ?? "085882076908",
-    email: store?.email ?? "dindelionhijab@gmail.com",
-    instagram: store?.instagram ?? "https://www.instagram.com/dindelionhijab/",
-    tiktok: store?.tiktok ?? "https://www.tiktok.com/@dindelionhijab?_r=1&_t=ZS-9CALiqMkVJF",
-  };
+  const contacts = resolveContacts(store);
 
   return (
     <div className="flex min-h-screen flex-col bg-cream">

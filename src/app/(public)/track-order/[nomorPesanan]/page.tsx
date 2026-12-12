@@ -36,6 +36,7 @@ export default async function TrackOrderDetailPage({
       items: true,
       shipment: true,
       returns: true,
+      events: { orderBy: { createdAt: "asc" } },
     },
   });
   if (!order) notFound();

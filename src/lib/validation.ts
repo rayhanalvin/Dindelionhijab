@@ -93,6 +93,29 @@ export const checkoutSchema = z.object({
   note: z.string().trim().max(500).optional().default(""),
 });
 
+/**
+ * Metode pembayaran dan rekening tujuan (Bab 6 bagian C). Dipakai admin untuk
+ * menambah atau mengubah metode; seluruh nilai divalidasi di server (Bab 8).
+ */
+export const paymentMethodSchema = z.object({
+  type: z.enum(["TRANSFER_MANUAL", "QRIS", "VIRTUAL_ACCOUNT", "E_WALLET", "GATEWAY"]),
+  provider: z.string().trim().min(2, "Nama bank atau penyedia wajib diisi."),
+  logoUrl: z.string().trim().default(""),
+  accountNumber: z.string().trim().default(""),
+  accountName: z.string().trim().default(""),
+  instructions: z.string().trim().max(1000).default(""),
+  isActive: z.boolean().default(true),
+  sortOrder: z.number().int().min(0).default(0),
+});
+
+/** Bukti transfer manual dari pelanggan (Bab 6 bagian C dan P). */
+export const paymentProofSchema = z.object({
+  orderNumber: z.string().trim().min(1),
+  paymentMethodId: z.string().trim().min(1, "Pilih metode pembayaran."),
+  senderName: z.string().trim().min(2, "Nama pengirim wajib diisi."),
+  proofUrl: z.string().trim().min(1, "Bukti pembayaran wajib diunggah."),
+});
+
 export const voucherSchema = z.object({
   code: z.string().trim().toUpperCase().min(3, "Kode voucher minimal 3 karakter."),
   type: z.enum(["PERSEN", "NOMINAL"]),

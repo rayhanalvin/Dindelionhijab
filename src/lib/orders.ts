@@ -131,6 +131,16 @@ export async function createOrder(
           },
         });
 
+        // Tahap pertama timeline: pesanan dibuat (Bab 6 bagian Q).
+        await tx.orderEvent.create({
+          data: {
+            orderId: order.id,
+            status: "PENDING_PAYMENT",
+            label: "Pesanan Dibuat",
+            note: "Pesanan menunggu pembayaran sebelum 24 jam.",
+          },
+        });
+
         return { ok: true, result: { orderId: order.id, orderNumber, total } };
         },
         { timeout: 30000, maxWait: 15000 },

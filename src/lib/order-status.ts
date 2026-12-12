@@ -1,15 +1,15 @@
 import { prisma } from "@/lib/prisma";
 import type { OrderStatus, Prisma } from "@prisma/client";
 
-/** Label status untuk notifikasi pelanggan (Bab 6 bagian Q). */
-const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
+/** Label status untuk notifikasi pelanggan dan timeline (Bab 6 bagian Q). */
+export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   PENDING_PAYMENT: "Menunggu Pembayaran",
-  PAID: "Dibayar",
-  PROCESSING: "Diproses",
-  PACKED: "Dikemas",
-  SHIPPED: "Dikirim",
-  DELIVERED: "Diterima",
-  COMPLETED: "Selesai",
+  PAID: "Pembayaran Terverifikasi",
+  PROCESSING: "Pesanan Diproses",
+  PACKED: "Pesanan Dikemas",
+  SHIPPED: "Pesanan Dikirim",
+  DELIVERED: "Pesanan Diterima",
+  COMPLETED: "Pesanan Selesai",
   CANCELLED: "Dibatalkan",
   RETURN: "Retur",
   REFUNDED: "Refund",
@@ -157,6 +157,20 @@ export async function transitionOrderStatus(
     }
 
     await tx.order.update({ where: { id: orderId }, data: timestamps });
+
+    // Catat tahapan ke riwayat pesanan agar timeline pelanggan punya
+    // tanggal, waktu, keterangan, ekspedisi, dan nomor resi (Bab 6 Q).
+    await tx.orderEvent.create({
+      data: {
+        orderId,
+        status: to,
+        label: ORDER_STATUS_LABEL[to],
+        note: options.note ?? null,
+        courier: to === "SHIPPED" ? order.courier : null,
+        resi: to === "SHIPPED" ? (options.resi ?? null) : null,
+        actorId: options.actorId ?? null,
+      },
+    });
   });
 
   // Notifikasi ke pelanggan saat status pesanan berubah (Bab 6 bagian T).
