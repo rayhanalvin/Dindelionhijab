@@ -34,6 +34,7 @@ export default async function HomePage() {
   ]);
 
   const publishedCollections = collections.filter((c) => c.status === "PUBLISHED");
+  const customHomeBlocks = Object.values(blocks).filter((block) => block.key.startsWith("custom:home:"));
 
   const reviews = await prisma.review.findMany({
     where: { isApproved: true },
@@ -195,6 +196,22 @@ export default async function HomePage() {
           body={blocks.material?.body ?? content.material ?? ""}
         />
       </Section>
+
+      {customHomeBlocks.map((block, index) => (
+        <Section key={block.key} id={block.key.replace(/[^a-zA-Z0-9]+/g, "-")} tint={index % 2 === 0 ? "white" : "blush"}>
+          <EditorialSection
+            imageUrl={block.imageUrl}
+            imageAlt={block.title}
+            imageLabel="Foto konten"
+            ratio="wide"
+            layout={block.layout}
+            index={index}
+            eyebrow="Konten Pilihan"
+            title={block.title}
+            body={block.body}
+          />
+        </Section>
+      ))}
 
       <Section id="style" tint="blush">
         <SectionHeading

@@ -17,6 +17,7 @@ export default async function TentangKamiPage() {
   const mission = (content.mission ?? "").split("|").filter(Boolean);
   const values = parsePairs(content.values, 4);
   const journey = parseTriples(content.journey);
+  const customAboutBlocks = Object.values(blocks).filter((block) => block.key.startsWith("custom:tentang-kami:"));
 
   return (
     <>
@@ -37,6 +38,22 @@ export default async function TentangKamiPage() {
           body={content.brandStory ?? ""}
         />
       </Section>
+
+      {customAboutBlocks.map((block, index) => (
+        <Section key={block.key} tint={index % 2 === 0 ? "white" : "blush"}>
+          <EditorialSection
+            imageUrl={block.imageUrl}
+            imageAlt={block.title}
+            imageLabel="Foto konten"
+            ratio="wide"
+            layout={block.layout}
+            index={index}
+            eyebrow="Tentang Kami"
+            title={block.title}
+            body={block.body}
+          />
+        </Section>
+      ))}
 
       <Section tint="white">
         <div className="grid gap-8 md:grid-cols-2">

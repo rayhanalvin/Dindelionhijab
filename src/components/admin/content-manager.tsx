@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, Upload, Trash2, ImageIcon } from "lucide-react";
+import { Eye, EyeOff, Upload, Trash2, ImageIcon, Plus, Pencil } from "lucide-react";
 import { Card } from "@/components/admin/admin-ui";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/auth/auth-form";
@@ -34,14 +34,24 @@ const LAYOUT_OPTIONS = [
 export function ContentManager({ blocks }: { blocks: ContentRow[] }) {
   const router = useRouter();
   const [edit, setEdit] = useState<ContentRow | null>(null);
-  const [form, setForm] = useState({ title: "", body: "", imageUrl: "", layout: "auto", status: "PUBLISHED" });
+  const [creating, setCreating] = useState(false);
+  const [form, setForm] = useState({ key: "", title: "", body: "", imageUrl: "", layout: "auto", status: "PUBLISHED", pageTarget: "custom:home" });
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  function openCreate() {
+    setCreating(true);
+    setEdit(null);
+    setForm({ key: "", title: "", body: "", imageUrl: "", layout: "auto", status: "PUBLISHED", pageTarget: "custom:home" });
+  }
+
   function openEdit(row: ContentRow) {
+    setCreating(false);
     setEdit(row);
     setForm({
+      key: row.key,
+      pageTarget: row.key.startsWith("custom:tentang-kami:") ? "custom:tentang-kami" : "custom:home",
       title: row.title,
       body: row.body,
       imageUrl: row.imageUrl,
@@ -75,12 +85,22 @@ export function ContentManager({ blocks }: { blocks: ContentRow[] }) {
   }
 
   async function save() {
-    if (!edit) return;
+    if (!creating && !edit) return;
+    const slug = form.key.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const key = creating ? `${form.pageTarget}:${slug}` : edit?.key;
+    if (!key || !slug) {
+      showToast("Nama blok wajib diisi.", "error");
+      return;
+    }
+    if (!form.title.trim() || !form.body.trim()) {
+      showToast("Judul dan isi konten wajib diisi.", "error");
+      return;
+    }
     setBusy(true);
     const res = await fetch("/api/admin/content", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ key: edit.key, ...form, publishAt: null }),
+      body: JSON.stringify({ key, title: form.title, body: form.body, imageUrl: form.imageUrl, layout: form.layout, status: form.status, publishAt: null }),
     });
     const data = (await res.json()) as { ok: boolean; message?: string };
     setBusy(false);
@@ -89,6 +109,7 @@ export function ContentManager({ blocks }: { blocks: ContentRow[] }) {
       return;
     }
     setEdit(null);
+    setCreating(false);
     showToast("Konten tersimpan dan tersinkron ke halaman publik.");
     router.refresh();
   }
@@ -118,6 +139,12 @@ export function ContentManager({ blocks }: { blocks: ContentRow[] }) {
 
   return (
     <Card title="Blok Konten Halaman Publik">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-cocoa-500">Tambah blok baru atau kelola blok yang sudah ada.</p>
+        <button type="button" onClick={openCreate} className="btn btn-primary inline-flex items-center gap-2">
+          <Plus aria-hidden="true" size={16} /> Tambah Blok
+        </button>
+      </div>
       <p className="mb-4 text-xs text-cocoa-500">
         Konten dikelompokkan per halaman publik. Klik kartu untuk mengedit,
         mengunggah foto, memilih layout, atau menghapus. Perubahan Published
@@ -145,7 +172,7 @@ export function ContentManager({ blocks }: { blocks: ContentRow[] }) {
                     </span>
                     <div className="flex gap-1">
                       <button type="button" onClick={() => openEdit(row)} aria-label="Edit konten" className="rounded-[6px] p-1.5 text-cocoa-600 hover:bg-plum-50">
-                        <Eye aria-hidden="true" size={14} />
+                        <Pencil aria-hidden="true" size={14} />
                       </button>
                       <button type="button" onClick={() => remove(row)} aria-label="Hapus konten" className="rounded-[6px] p-1.5 text-[#a83b3b] hover:bg-[#a83b3b]/5">
                         <Trash2 aria-hidden="true" size={14} />
@@ -160,18 +187,33 @@ export function ContentManager({ blocks }: { blocks: ContentRow[] }) {
       </div>
 
       <Dialog
-        open={edit !== null}
-        onClose={() => setEdit(null)}
-        title={edit ? `Edit Konten: ${edit.key}` : "Edit Konten"}
+        open={creating || edit !== null}
+        onClose={() => {
+          setEdit(null);
+          setCreating(false);
+        }}
+        title={creating ? "Tambah Blok Konten" : edit ? `Edit Konten: ${edit.key}` : "Edit Konten"}
         size="lg"
         footer={
           <>
-            <button type="button" onClick={() => setEdit(null)} className="btn btn-ghost">Batal</button>
+            <button type="button" onClick={() => { setEdit(null); setCreating(false); }} className="btn btn-ghost">Batal</button>
             <button type="button" onClick={save} disabled={busy} className="btn btn-primary">{busy ? "Menyimpan..." : "Simpan"}</button>
           </>
         }
       >
         <div className="space-y-4">
+          {creating ? (
+            <>
+              <div>
+                <label htmlFor="ct-page" className="label">Halaman tujuan</label>
+                <select id="ct-page" value={form.pageTarget} onChange={(e) => setForm({ ...form, pageTarget: e.target.value })} className="field">
+                  <option value="custom:home">Home</option>
+                  <option value="custom:tentang-kami">Tentang Kami</option>
+                </select>
+              </div>
+              <Field id="ct-key" label="Nama blok (wajib)" value={form.key} onChange={(v) => setForm({ ...form, key: v })} required hint="Contoh: promo-ramadhan" />
+            </>
+          ) : null}
           {edit?.page ? (
             <p className="rounded-[8px] border border-plum-200 bg-plum-50 px-3 py-2 text-xs text-cocoa-600">
               Tampil di: <strong>{edit.page}</strong>

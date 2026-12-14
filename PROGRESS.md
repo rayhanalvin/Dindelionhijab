@@ -43,6 +43,15 @@
 - Tidak ada migrasi Prisma atau perubahan skema
 - Tidak ada data production ditulis
 
+## Revisi CMS blok publik
+- Admin Website Content sekarang memiliki tombol Tambah Blok, Edit, dan Hapus.
+- Blok baru mendukung target Home atau Tentang Kami.
+- Key blok kustom memakai prefix `custom:home:` atau `custom:tentang-kami:`; tidak ada perubahan Prisma/schema/migrasi.
+- Blok dengan status Published tampil otomatis di rute publik; Draft tidak dimuat.
+- Kontainer publik diperlebar dari 1200 px menjadi 1280 px agar blok editorial menyamai lebar section lain.
+- Perubahan existing/announcement/navbar/footer tetap sinkron melalui loader CMS pada layout publik dan halaman pelanggan yang membagikan sumber data.
+- Validasi: lint PASS, typecheck PASS, build PASS 68 rute, Home/Tentang Kami HTTP 200.
+
 ## Keputusan rilis
 - GitHub commit: `9d0ea34` (`fix: revise checkout catalog finance and dashboard`)
 - Branch release: `main`

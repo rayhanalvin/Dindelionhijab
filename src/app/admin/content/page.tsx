@@ -33,7 +33,12 @@ export default async function AdminContentPage() {
 
   const grouped = blocks.map((b) => ({
     ...b,
-    page: CONTENT_PAGE[b.key] ?? `Konten Tambahan - ${b.key}`,
+    page:
+      b.key.startsWith("custom:home:")
+        ? "Home - Blok Tambahan"
+        : b.key.startsWith("custom:tentang-kami:")
+          ? "Tentang Kami - Blok Tambahan"
+          : (CONTENT_PAGE[b.key] ?? `Konten Tambahan - ${b.key}`),
   }));
 
   return (
