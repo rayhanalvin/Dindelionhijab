@@ -39,27 +39,32 @@ export function FinanceEntryForm() {
       return;
     }
     setBusy(true);
-    const res = await fetch("/api/admin/finance", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        kind: form.kind,
-        date: form.date,
-        category: form.category,
-        amount,
-        note: form.note || undefined,
-      }),
-    });
-    const data = (await res.json()) as { ok: boolean; message?: string };
-    setBusy(false);
-    if (!data.ok) {
-      showToast(data.message ?? "Gagal menyimpan catatan kas.", "error");
-      return;
-    }
+    try {
+      const res = await fetch("/api/admin/finance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kind: form.kind,
+          date: form.date,
+          category: form.category,
+          amount,
+          note: form.note.trim() || undefined,
+        }),
+      });
+      const data = (await res.json().catch(() => ({ ok: false, message: "Respons server tidak terbaca." }))) as { ok: boolean; message?: string };
+      if (!res.ok || !data.ok) {
+        showToast(data.message ?? "Gagal menyimpan catatan kas.", "error");
+        return;
+      }
     setOpen(false);
     setForm({ kind: "pengeluaran", date: "", category: "", amount: "", note: "" });
     showToast("Catatan kas disimpan.");
     router.refresh();
+    } catch {
+      showToast("Koneksi ke server terputus. Catatan belum tersimpan.", "error");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (

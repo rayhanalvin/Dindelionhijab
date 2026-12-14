@@ -43,14 +43,21 @@
 - Tidak ada migrasi Prisma atau perubahan skema
 - Tidak ada data production ditulis
 
+## Revisi keuangan, bukti transfer, dan CMS rute
+- Kelola Keuangan: create/edit modal dan pengeluaran memakai validasi yang konsisten, respons server diperiksa, jaringan gagal menampilkan pesan, dan busy selalu reset.
+- Bukti transfer: format PNG/JPG/WebP dan ukuran maksimal 5 MB divalidasi sebelum upload; tombol kirim/unggah tidak tersangkut saat respons server gagal.
+- CMS: target Tambah Blok dibatasi rute navbar publik dan menu pelanggan nyata, termasuk Home, Tentang Kami, Explore, Customer Care, Bag, Track Order, serta seluruh submenu akun.
+- Blok kustom sinkron per pathname dan hanya dirender pada rute tujuan, bukan muncul lintas halaman.
+- Validasi: lint PASS, typecheck PASS, build PASS 68 rute, smoke HTTP 200 untuk `/`, `/tentang-kami`, dan `/akun`.
+
 ## Revisi CMS blok publik
 - Admin Website Content sekarang memiliki tombol Tambah Blok, Edit, dan Hapus.
-- Blok baru mendukung seluruh target publik/pelanggan: Home, Tentang Kami, Explore, Collections, Detail Produk, Style Guide, Customer Care, Shopping Bag, Checkout, Payment, Akun Pelanggan, Track Order, Daftar, Login, Lupa Password, Reset Password, Lengkapi Username, dan Verifikasi Email.
+- Blok baru mendukung target Home atau Tentang Kami.
 - Key blok kustom memakai prefix `custom:home:` atau `custom:tentang-kami:`; tidak ada perubahan Prisma/schema/migrasi.
 - Blok dengan status Published tampil otomatis di rute publik; Draft tidak dimuat.
-- Kontainer publik diperlebar dari 1200 px menjadi 1280 px agar blok editorial menyamai lebar section lain. Kartu Blok Konten halaman admin menggunakan satu kolom berlebar penuh.
+- Kontainer publik diperlebar dari 1200 px menjadi 1280 px agar blok editorial menyamai lebar section lain.
 - Perubahan existing/announcement/navbar/footer tetap sinkron melalui loader CMS pada layout publik dan halaman pelanggan yang membagikan sumber data.
-- Validasi lanjutan: lint PASS, typecheck PASS, build PASS 68 rute, dan route publik Home/Tentang Kami HTTP 200. Blok Home/Tentang dirender sekali melalui layout global agar tidak duplikat.
+- Validasi: lint PASS, typecheck PASS, build PASS 68 rute, Home/Tentang Kami HTTP 200.
 
 ## Keputusan rilis
 - GitHub commit: `9d0ea34` (`fix: revise checkout catalog finance and dashboard`)

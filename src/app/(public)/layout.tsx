@@ -37,8 +37,8 @@ export default async function PublicLayout({ children }: { children: React.React
     <div className="flex min-h-screen flex-col bg-cream">
       <SiteHeader announcement={content.announcement ?? ""} />
       <main className="flex-1">
-        <CustomPublicContent blocks={Object.values(blocks).filter((block) => block.key.startsWith("custom:"))} />
         {children}
+        <CustomPublicContent blocks={Object.values(blocks)} />
       </main>
       <SiteFooter contacts={contacts} />
       <ToastRegion />

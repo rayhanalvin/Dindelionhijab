@@ -72,18 +72,33 @@ export function PaymentChannels({
   }
 
   async function uploadProof(file: File) {
-    setUploading(true);
-    const form = new FormData();
-    form.append("file", file);
-    const res = await fetch("/api/payment/proof", { method: "POST", body: form });
-    const data = (await res.json()) as { ok: boolean; url?: string; message?: string };
-    setUploading(false);
-    if (!data.ok || !data.url) {
-      showToast(data.message ?? "Gagal mengunggah bukti.", "error");
+    const allowed = ["image/png", "image/jpeg", "image/webp", "image/jpg"];
+    if (!allowed.includes(file.type)) {
+      showToast("Format bukti harus PNG, JPG, atau WebP.", "error");
       return;
     }
-    setProofUrl(data.url);
-    showToast("Bukti terunggah. Tekan Kirim Bukti Pembayaran.", "success");
+    if (file.size > 5 * 1024 * 1024) {
+      showToast("Ukuran bukti maksimal 5 MB.", "error");
+      return;
+    }
+    setUploading(true);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const res = await fetch("/api/payment/proof", { method: "POST", body: form });
+      const data = (await res.json().catch(() => ({ ok: false, message: "Respons server tidak terbaca." }))) as { ok: boolean; url?: string; message?: string };
+      if (!res.ok || !data.ok || !data.url) {
+        showToast(data.message ?? "Gagal mengunggah bukti.", "error");
+        return;
+      }
+      setProofUrl(data.url);
+      showToast("Bukti terunggah. Tekan Kirim Bukti Pembayaran.", "success");
+    } catch {
+      showToast("Koneksi terputus saat mengunggah bukti.", "error");
+    } finally {
+      setUploading(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
   }
 
   async function submitProof() {
@@ -96,19 +111,24 @@ export function PaymentChannels({
       return;
     }
     setLoading(true);
+    try {
     const res = await fetch("/api/payment/submit", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ orderNumber, paymentMethodId: selectedId, senderName, proofUrl }),
     });
-    const data = (await res.json()) as { ok: boolean; message?: string };
-    setLoading(false);
+    const data = (await res.json().catch(() => ({ ok: false, message: "Respons server tidak terbaca." }))) as { ok: boolean; message?: string };
     if (!data.ok) {
       showToast(data.message ?? "Gagal mengirim bukti.", "error");
       return;
     }
     showToast("Bukti terkirim. Menunggu verifikasi admin.", "success");
     window.location.reload();
+    } catch {
+      showToast("Bukti belum berhasil dikirim. Coba lagi.", "error");
+    } finally {
+      setLoading(false);
+    }
   }
 
   if (currentStatus === "AWAITING_VERIFICATION") {

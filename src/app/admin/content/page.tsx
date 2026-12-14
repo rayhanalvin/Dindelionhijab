@@ -31,32 +31,33 @@ const CONTENT_PAGE: Record<string, string> = {
 export default async function AdminContentPage() {
   const { blocks, slides, runningImages } = await adminContent();
 
-  const grouped = blocks.map((b) => ({
-    ...b,
-    page:
-      b.key.startsWith("custom:")
-        ? `${({
-            home: "Home",
-            "tentang-kami": "Tentang Kami",
-            explore: "Explore",
-            "produk-detail": "Detail Produk",
-            collections: "Collections",
-            "style-guide": "Style Guide",
-            "customer-care": "Customer Care",
-            bag: "Shopping Bag",
-            checkout: "Checkout",
-            payment: "Payment",
-            akun: "Akun Pelanggan",
-            "track-order": "Track Order",
-            daftar: "Daftar",
-            login: "Login",
-            "lupa-password": "Lupa Password",
-            "reset-password": "Reset Password",
-            "lengkapi-username": "Lengkapi Username",
-            "verifikasi-email": "Verifikasi Email",
-          } as Record<string, string>)[b.key.split(":")[1] ?? ""] ?? "Halaman Publik"} - Blok Tambahan`
-        : (CONTENT_PAGE[b.key] ?? `Konten Tambahan - ${b.key}`),
-  }));
+  const routeLabels: Record<string, string> = {
+    "/": "Publik - Home",
+    "/tentang-kami": "Publik - Tentang Kami",
+    "/explore": "Publik - Product Details",
+    "/explore/style-guide": "Publik - Style Guide",
+    "/explore/collections": "Publik - Collections",
+    "/customer-care": "Publik - Customer Care",
+    "/bag": "Pelanggan - Shopping Bag",
+    "/track-order": "Pelanggan - Track Order",
+    "/akun": "Pelanggan - Ringkasan",
+    "/akun/profil": "Pelanggan - My Profile",
+    "/akun/chat": "Pelanggan - Chat Admin",
+    "/akun/pesanan": "Pelanggan - My Orders",
+    "/akun/pembayaran": "Pelanggan - Pembayaran",
+    "/akun/wishlist": "Pelanggan - Wishlist",
+    "/akun/alamat": "Pelanggan - My Addresses",
+    "/akun/ulasan": "Pelanggan - My Reviews",
+    "/akun/voucher": "Pelanggan - My Vouchers",
+    "/akun/return-refund": "Pelanggan - Return & Refund",
+  };
+  const grouped = blocks.map((b) => {
+    const match = b.key.match(/^custom:(\/[^:]*):/);
+    return {
+      ...b,
+      page: match ? (routeLabels[match[1]] ?? `Rute - ${match[1]}`) : (CONTENT_PAGE[b.key] ?? `Konten Tambahan - ${b.key}`),
+    };
+  });
 
   return (
     <div>
@@ -68,7 +69,7 @@ export default async function AdminContentPage() {
       <Guide title="Petunjuk pengelolaan Website">
         <ul>
           <li><strong>Carousel Home</strong>, <strong>Running Image</strong>, dan <strong>Blok Konten</strong> dikelola di bawah ini.</li>
-          <li>Blok Konten dikelompokkan per halaman publik: Home, Tentang Kami, Product Details, Style Guides, Collections, Customer Care, Navbar, Footer, informasi pembayaran, pengiriman, dan kebijakan.</li>
+          <li>Blok baru hanya dapat ditargetkan ke rute yang ada di navbar publik atau menu pelanggan: Home, Tentang Kami, Produk, Customer Care, bag, tracking, dan halaman akun.</li>
           <li>Field <strong>judul</strong> dan <strong>isi</strong> wajib. Gambar opsional (rekomendasi 1200x800 px landscape atau 900x1200 px portrait, WebP/JPG maksimal 5 MB) dan dapat diunggah langsung.</li>
           <li><strong>Layout</strong> mengatur posisi gambar terhadap deskripsi untuk bagian berpasangan (gantian kiri/kanan).</li>
           <li>Status <strong>Published</strong> menampilkan konten ke publik; <strong>Draft</strong> menyembunyikannya. Perubahan otomatis tersinkron setelah Simpan.</li>

@@ -21,24 +21,24 @@ export interface ContentRow {
 }
 
 const TARGET_OPTIONS = [
-  { value: "custom:home", label: "Home" },
-  { value: "custom:tentang-kami", label: "Tentang Kami" },
-  { value: "custom:explore", label: "Explore" },
-  { value: "custom:produk-detail", label: "Detail Produk" },
-  { value: "custom:collections", label: "Collections" },
-  { value: "custom:style-guide", label: "Style Guide" },
-  { value: "custom:customer-care", label: "Customer Care" },
-  { value: "custom:bag", label: "Shopping Bag" },
-  { value: "custom:checkout", label: "Checkout" },
-  { value: "custom:payment", label: "Payment" },
-  { value: "custom:akun", label: "Akun Pelanggan" },
-  { value: "custom:track-order", label: "Track Order" },
-  { value: "custom:daftar", label: "Daftar" },
-  { value: "custom:login", label: "Login" },
-  { value: "custom:lupa-password", label: "Lupa Password" },
-  { value: "custom:reset-password", label: "Reset Password" },
-  { value: "custom:lengkapi-username", label: "Lengkapi Username" },
-  { value: "custom:verifikasi-email", label: "Verifikasi Email" },
+  { value: "/", label: "Publik - Home" },
+  { value: "/tentang-kami", label: "Publik - Tentang Kami" },
+  { value: "/explore", label: "Publik - Product Details" },
+  { value: "/explore/style-guide", label: "Publik - Style Guide" },
+  { value: "/explore/collections", label: "Publik - Collections" },
+  { value: "/customer-care", label: "Publik - Customer Care" },
+  { value: "/bag", label: "Pelanggan - Shopping Bag" },
+  { value: "/track-order", label: "Pelanggan - Track Order" },
+  { value: "/akun", label: "Pelanggan - Ringkasan" },
+  { value: "/akun/profil", label: "Pelanggan - My Profile" },
+  { value: "/akun/chat", label: "Pelanggan - Chat Admin" },
+  { value: "/akun/pesanan", label: "Pelanggan - My Orders" },
+  { value: "/akun/pembayaran", label: "Pelanggan - Pembayaran" },
+  { value: "/akun/wishlist", label: "Pelanggan - Wishlist" },
+  { value: "/akun/alamat", label: "Pelanggan - My Addresses" },
+  { value: "/akun/ulasan", label: "Pelanggan - My Reviews" },
+  { value: "/akun/voucher", label: "Pelanggan - My Vouchers" },
+  { value: "/akun/return-refund", label: "Pelanggan - Return & Refund" },
 ];
 
 const LAYOUT_OPTIONS = [
@@ -56,7 +56,7 @@ export function ContentManager({ blocks }: { blocks: ContentRow[] }) {
   const router = useRouter();
   const [edit, setEdit] = useState<ContentRow | null>(null);
   const [creating, setCreating] = useState(false);
-  const [form, setForm] = useState({ key: "", title: "", body: "", imageUrl: "", layout: "auto", status: "PUBLISHED", pageTarget: "custom:home" });
+  const [form, setForm] = useState({ key: "", title: "", body: "", imageUrl: "", layout: "auto", status: "PUBLISHED", pageTarget: "/" });
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -64,7 +64,7 @@ export function ContentManager({ blocks }: { blocks: ContentRow[] }) {
   function openCreate() {
     setCreating(true);
     setEdit(null);
-    setForm({ key: "", title: "", body: "", imageUrl: "", layout: "auto", status: "PUBLISHED", pageTarget: "custom:home" });
+    setForm({ key: "", title: "", body: "", imageUrl: "", layout: "auto", status: "PUBLISHED", pageTarget: "/" });
   }
 
   function openEdit(row: ContentRow) {
@@ -72,7 +72,7 @@ export function ContentManager({ blocks }: { blocks: ContentRow[] }) {
     setEdit(row);
     setForm({
       key: row.key,
-      pageTarget: `custom:${row.key.split(":")[1] ?? "home"}`,
+      pageTarget: row.key.match(/^custom:(\/[^:]*):/)?.[1] ?? "/",
       title: row.title,
       body: row.body,
       imageUrl: row.imageUrl,
@@ -108,7 +108,8 @@ export function ContentManager({ blocks }: { blocks: ContentRow[] }) {
   async function save() {
     if (!creating && !edit) return;
     const slug = form.key.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-    const key = creating ? `${form.pageTarget}:${slug}` : edit?.key;
+    const routePrefix = form.pageTarget === "/" ? "/" : form.pageTarget;
+    const key = creating ? `custom:${routePrefix}:${slug}` : edit?.key;
     if (!key || !slug) {
       showToast("Nama blok wajib diisi.", "error");
       return;
@@ -175,7 +176,7 @@ export function ContentManager({ blocks }: { blocks: ContentRow[] }) {
         {Object.entries(groups).map(([page, rows]) => (
           <div key={page}>
             <h3 className="mb-2 text-sm font-medium tracking-wide text-plum-700">{page}</h3>
-            <div className="grid w-full gap-3 grid-cols-1">
+            <div className="grid gap-2 md:grid-cols-2">
               {rows.map((row) => (
                 <div
                   key={row.id}
