@@ -20,7 +20,12 @@ export function HppCalculator() {
     (Number(hangtag) || 0) +
     (Number(packaging) || 0) +
     (Number(other) || 0);
-  const perUnit = Math.round(totalCost / Math.max(1, Number(qty) || 1));
+  const qtyValue = Number(qty);
+  const validQty = Number.isInteger(qtyValue) && qtyValue > 0;
+  const validCosts = [material, label, hangtag, packaging, other].every(
+    (value) => Number.isFinite(Number(value)) && Number(value) >= 0,
+  );
+  const perUnit = validQty && validCosts ? Math.round(totalCost / qtyValue) : null;
 
   return (
     <Card title="HPP Calculator">
@@ -30,14 +35,14 @@ export function HppCalculator() {
         <Field id="c-hangtag" label="Biaya hangtag" type="number" value={hangtag} onChange={setHangtag} />
         <Field id="c-pack" label="Biaya packaging" type="number" value={packaging} onChange={setPackaging} />
         <Field id="c-other" label="Biaya lain" type="number" value={other} onChange={setOther} />
-        <Field id="c-qty" label="Jumlah unit" type="number" value={qty} onChange={setQty} />
+        <Field id="c-qty" label="Jumlah unit" type="number" value={qty} onChange={setQty} hint="Wajib bilangan bulat positif." />
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <p className="rounded-[8px] border border-plum-100 bg-plum-50 px-3 py-2 text-sm">
           Total biaya: <strong>{formatRupiah(totalCost)}</strong>
         </p>
         <p className="rounded-[8px] border border-plum-100 bg-plum-50 px-3 py-2 text-sm">
-          HPP per unit: <strong>{formatRupiah(perUnit)}</strong>
+          HPP per unit: <strong>{perUnit === null ? "Masukkan jumlah unit bulat positif" : formatRupiah(perUnit)}</strong>
         </p>
       </div>
     </Card>
@@ -49,10 +54,13 @@ export function PricingCalculator() {
   const [hpp, setHpp] = useState("0");
   const [margin, setMargin] = useState("50");
 
-  const hppValue = Number(hpp) || 0;
-  const marginValue = Math.min(95, Math.max(0, Number(margin) || 0));
-  const price = Math.round(hppValue / (1 - marginValue / 100));
-  const profit = price - hppValue;
+  const hppValue = Number(hpp);
+  const marginValue = Number(margin);
+  const validHpp = Number.isFinite(hppValue) && hppValue >= 0;
+  const validMargin = Number.isFinite(marginValue) && marginValue >= 0 && marginValue <= 95;
+  const valid = validHpp && validMargin;
+  const price = valid ? Math.round(hppValue / (1 - marginValue / 100)) : null;
+  const profit = price === null ? null : price - hppValue;
 
   return (
     <Card title="Pricing Calculator">
@@ -62,10 +70,10 @@ export function PricingCalculator() {
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <p className="rounded-[8px] border border-plum-100 bg-plum-50 px-3 py-2 text-sm">
-          Harga jual disarankan: <strong>{formatRupiah(price)}</strong>
+          Harga jual disarankan: <strong>{price === null ? "Input tidak valid" : formatRupiah(price)}</strong>
         </p>
         <p className="rounded-[8px] border border-plum-100 bg-plum-50 px-3 py-2 text-sm">
-          Laba per unit: <strong>{formatRupiah(profit)}</strong>
+          Laba per unit: <strong>{profit === null ? "Belum dapat dihitung" : formatRupiah(profit)}</strong>
         </p>
       </div>
     </Card>

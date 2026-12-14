@@ -28,10 +28,13 @@ export async function generateMetadata({
 
 export default async function ProductPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ variant?: string }>;
 }) {
   const { slug } = await params;
+  const { variant } = await searchParams;
   const product = await findProduct(slug);
   if (!product || product.status === "DRAFT" || product.status === "ARCHIVED") {
     notFound();
@@ -55,7 +58,11 @@ export default async function ProductPage({
           { label: product.name },
         ]}
       />
-      <ProductDetail product={product} reviews={{ rating, count: reviews.length }} />
+      <ProductDetail
+        product={product}
+        reviews={{ rating, count: reviews.length }}
+        initialVariantId={variant}
+      />
 
       <section className="mt-16" aria-labelledby="ulasan">
         <h2 id="ulasan" className="sr-only">Ulasan Pembeli</h2>

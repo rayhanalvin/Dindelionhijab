@@ -4,24 +4,24 @@ import { MediaFrame } from "@/components/ui/photo-placeholder";
 import { StatusBadge } from "@/components/ui/badges";
 import { discountPercent, effectivePrice, formatRupiah, stockAvailable } from "@/lib/format";
 
-export function ProductCard({ product }: { product: Product }) {
-  const firstVariant = product.variants[0];
+export function ProductCard({ product, variantId }: { product: Product; variantId?: string }) {
+  const firstVariant = product.variants.find((variant) => variant.id === variantId) ?? product.variants[0];
   const media = product.media[0];
   const available = firstVariant
     ? stockAvailable(firstVariant.stokSiap, firstVariant.reserved)
     : 0;
   const comingSoon = product.status === "COMING_SOON";
   const price = firstVariant
-    ? effectivePrice(firstVariant.price, product.promoPrice)
+    ? effectivePrice(firstVariant.price, firstVariant.promoPrice)
     : product.basePrice;
   const percent = firstVariant
-    ? discountPercent(firstVariant.price, product.promoPrice)
+    ? discountPercent(firstVariant.price, firstVariant.promoPrice)
     : null;
 
   return (
     <article className="group">
       <Link
-        href={`/explore/produk/${product.slug}`}
+        href={`/explore/produk/${product.slug}${firstVariant ? `?variant=${encodeURIComponent(firstVariant.id)}` : ""}`}
         className="block transition-transform duration-200 ease-out group-hover:-translate-y-0.5"
       >
         <div className="overflow-hidden rounded-[12px]">
@@ -38,7 +38,7 @@ export function ProductCard({ product }: { product: Product }) {
       <div className="mt-3 space-y-1">
         <div className="flex items-start justify-between gap-2">
           <Link
-            href={`/explore/produk/${product.slug}`}
+            href={`/explore/produk/${product.slug}${firstVariant ? `?variant=${encodeURIComponent(firstVariant.id)}` : ""}`}
             className="font-heading text-lg leading-snug text-cocoa-800 transition-colors hover:text-plum-700"
           >
             {product.name}

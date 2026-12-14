@@ -4,11 +4,24 @@ import { StatusBadge } from "@/components/ui/badges";
 import { adminDashboard } from "@/lib/admin-queries";
 import { formatRupiah } from "@/lib/format";
 import { ORDER_STATUS_LABEL } from "@/lib/types";
+import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminDashboardPage() {
-  const data = await adminDashboard();
+export default async function AdminDashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ periode?: string }>;
+}) {
+  const { periode = "hariini" } = await searchParams;
+  const data = await adminDashboard(periode);
+  const periodOptions = [
+    ["hariini", "Hari ini"],
+    ["kemarin", "Kemarin"],
+    ["7hari", "7 hari"],
+    ["30hari", "30 hari"],
+    ["bulanini", "Bulan ini"],
+  ] as const;
 
   return (
     <div>
@@ -16,6 +29,19 @@ export default async function AdminDashboardPage() {
         title="Dashboard"
         subtitle="KPI, grafik, dan status pesanan. Filter periode mengubah angka dan grafik."
       />
+
+      <nav aria-label="Filter periode dashboard" className="mb-5 flex flex-wrap gap-2">
+        {periodOptions.map(([value, label]) => (
+          <Link
+            key={value}
+            href={`/admin?periode=${value}`}
+            className={periode === value ? "btn btn-primary" : "btn btn-secondary"}
+            aria-current={periode === value ? "page" : undefined}
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard label="Omzet" value={formatRupiah(data.omzet)} hint="Pesanan Paid dan selesai" />

@@ -15,13 +15,19 @@ import { discountPercent, effectivePrice, formatRupiah, stockAvailable } from "@
 export function ProductDetail({
   product,
   reviews,
+  initialVariantId,
 }: {
   product: Product;
   reviews: { rating: number; count: number };
+  initialVariantId?: string;
 }) {
   const { user } = useSession();
   const { addItem } = useBag();
-  const [variantId, setVariantId] = useState(product.variants[0]?.id ?? "");
+  const [variantId, setVariantId] = useState(
+    product.variants.some((variant) => variant.id === initialVariantId)
+      ? initialVariantId ?? ""
+      : product.variants[0]?.id ?? "",
+  );
   const [qty, setQty] = useState(1);
   const [mediaIndex, setMediaIndex] = useState(0);
   const [waitlistBusy, setWaitlistBusy] = useState(false);

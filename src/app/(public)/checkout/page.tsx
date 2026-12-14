@@ -45,6 +45,8 @@ function CheckoutForm() {
   const [pickupInfo, setPickupInfo] = useState<{ isActive: boolean; storeAddress: string; hours: string; instructions: string } | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [voucherDiscount, setVoucherDiscount] = useState(0);
+  const [voucherMessage, setVoucherMessage] = useState("");
 
   useEffect(() => {
     void reload();
@@ -92,9 +94,37 @@ function CheckoutForm() {
   const current = options.find((o) => `${o.courier}|${o.service}` === selectedCourier);
   const shippingFee = fulfillment === "PICKUP" ? 0 : (current?.cost ?? 0);
 
-  // Voucher divalidasi ulang dan dihitung di server saat pesanan dibuat (Bab 6 O).
-  // Ringkasan di sini menampilkan subtotal dan ongkir; diskon final tampil di Payment.
-  const total = Math.max(0, subtotal + shippingFee);
+  useEffect(() => {
+    const code = voucherCode.trim();
+    if (!code) return;
+    const timer = window.setTimeout(() => {
+      void fetch("/api/voucher/check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, subtotal }),
+      })
+        .then(async (res) => ({ res, data: await res.json() as { ok: boolean; message?: string; voucher?: { type: "PERSEN" | "NOMINAL"; value: number } } }))
+        .then(({ res, data }) => {
+          if (!res.ok || !data.voucher) {
+            setVoucherDiscount(0);
+            setVoucherMessage(data.message ?? "Voucher tidak berlaku.");
+            return;
+          }
+          const discount = data.voucher.type === "NOMINAL"
+            ? data.voucher.value
+            : Math.round((subtotal * data.voucher.value) / 100);
+          setVoucherDiscount(Math.min(discount, subtotal));
+          setVoucherMessage("Voucher berlaku untuk pesanan ini.");
+        })
+        .catch(() => {
+          setVoucherDiscount(0);
+          setVoucherMessage("Voucher belum dapat divalidasi.");
+        });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [voucherCode, subtotal]);
+
+  const total = Math.max(0, subtotal - voucherDiscount + shippingFee);
 
   async function submit() {
     setError("");
@@ -230,9 +260,21 @@ function CheckoutForm() {
                 id="voucher"
                 label="Kode voucher"
                 value={voucherCode}
-                onChange={(v) => setVoucherCode(v.toUpperCase())}
+                onChange={(value) => {
+                  const code = value.toUpperCase();
+                  setVoucherCode(code);
+                  if (!code.trim()) {
+                    setVoucherDiscount(0);
+                    setVoucherMessage("");
+                  }
+                }}
                 hint="Voucher divalidasi ulang saat pesanan dibuat."
               />
+              {voucherMessage ? (
+                <p className={voucherDiscount > 0 ? "text-sm text-plum-700" : "text-sm text-[#a83b3b]"}>
+                  {voucherMessage}
+                </p>
+              ) : null}
               <div>
                 <label htmlFor="catatan" className="label">Catatan untuk penjual</label>
                 <textarea id="catatan" value={note} onChange={(e) => setNote(e.target.value)} rows={3} className="field" placeholder="Opsional" />
@@ -264,6 +306,12 @@ function CheckoutForm() {
                 <dt className="text-cocoa-500">Subtotal</dt>
                 <dd>{formatRupiah(subtotal)}</dd>
               </div>
+              {voucherDiscount > 0 ? (
+                <div className="flex justify-between text-plum-700">
+                  <dt>Diskon voucher</dt>
+                  <dd>-{formatRupiah(voucherDiscount)}</dd>
+                </div>
+              ) : null}
               <div className="flex justify-between">
                 <dt className="text-cocoa-500">Ongkir</dt>
                 <dd>{formatRupiah(shippingFee)}</dd>

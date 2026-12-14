@@ -10,7 +10,30 @@ import type {
   VoucherView,
 } from "@/lib/types";
 
-export async function adminDashboard() {
+function dashboardPeriod(period: string): { start?: Date; end: Date } {
+  const now = new Date();
+  const end = new Date(now);
+  const start = new Date(now);
+  if (period === "kemarin") {
+    start.setHours(0, 0, 0, 0);
+    start.setDate(start.getDate() - 1);
+    end.setHours(0, 0, 0, 0);
+  } else if (period === "7hari") {
+    start.setDate(start.getDate() - 6);
+    start.setHours(0, 0, 0, 0);
+  } else if (period === "30hari") {
+    start.setDate(start.getDate() - 29);
+    start.setHours(0, 0, 0, 0);
+  } else if (period === "bulanini") {
+    start.setDate(1);
+    start.setHours(0, 0, 0, 0);
+  } else {
+    start.setHours(0, 0, 0, 0);
+  }
+  return { start, end };
+}
+
+export async function adminDashboard(period = "hariini") {
   const [orders, variants, customers, expenses, capitals] = await Promise.all([
     prisma.order.findMany({ where: { isDemo: false }, include: { items: true } }),
     prisma.variant.findMany(),
@@ -19,18 +42,25 @@ export async function adminDashboard() {
     prisma.capital.findMany({ where: { isDemo: false } }),
   ]);
 
-  const omzetOrders = orders.filter(
+  const { start, end } = dashboardPeriod(period);
+  const scopedOrders = start
+    ? orders.filter((o) => o.createdAt >= start && (period === "kemarin" ? o.createdAt < end : true))
+    : orders;
+  const omzetOrders = scopedOrders.filter(
     (o) => o.status !== "CANCELLED" && o.status !== "PENDING_PAYMENT",
   );
   const omzet = omzetOrders.reduce((s, o) => s + o.total, 0);
   const hppTotal = omzetOrders
     .flatMap((o) => o.items)
     .reduce((s, i) => s + i.hppSnapshot * i.qty, 0);
-  const pengeluaran = expenses.reduce((s, e) => s + e.amount, 0);
+  const scopedExpenses = start
+    ? expenses.filter((e) => e.date >= start && (period === "kemarin" ? e.date < end : true))
+    : expenses;
+  const pengeluaran = scopedExpenses.reduce((s, e) => s + e.amount, 0);
   const laba = omzet - hppTotal - pengeluaran;
   const modalTotal = capitals.reduce((s, c) => s + c.amount, 0);
   const saldoKas = modalTotal + omzet - pengeluaran;
-  const produkTerjual = orders.flatMap((o) => o.items).reduce((s, i) => s + i.qty, 0);
+  const produkTerjual = omzetOrders.flatMap((o) => o.items).reduce((s, i) => s + i.qty, 0);
   const stokTersedia = variants.reduce(
     (s, v) => s + stockAvailable(v.stokSiap, v.reserved),
     0,
@@ -51,13 +81,13 @@ export async function adminDashboard() {
       )
     : 0;
 
-  const byStatus = orders.reduce<Record<string, number>>((acc, o) => {
+  const byStatus = scopedOrders.reduce<Record<string, number>>((acc, o) => {
     acc[o.status] = (acc[o.status] ?? 0) + 1;
     return acc;
   }, {});
 
   const soldByColor = new Map<string, number>();
-  for (const item of orders.flatMap((o) => o.items)) {
+  for (const item of omzetOrders.flatMap((o) => o.items)) {
     soldByColor.set(item.colorName, (soldByColor.get(item.colorName) ?? 0) + item.qty);
   }
 
@@ -70,7 +100,7 @@ export async function adminDashboard() {
     stokTersedia,
     margin,
     repeat,
-    pesananCount: orders.length,
+    pesananCount: scopedOrders.length,
     pelangganCount: customers.length,
     byStatus,
     topColors: [...soldByColor.entries()]

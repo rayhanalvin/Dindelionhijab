@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import type { Category, Collection, Product, ProductStatus } from "@/lib/types";
 import { ProductCard } from "@/components/ui/product-card";
-import { stockAvailable } from "@/lib/format";
+import { effectivePrice, stockAvailable } from "@/lib/format";
 
 type SortKey = "terbaru" | "termurah" | "termahal" | "nama";
 
@@ -57,26 +57,25 @@ export function CatalogBrowser({
     }
     if (category !== "all") list = list.filter((p) => p.categorySlug === category);
     if (collection !== "all") list = list.filter((p) => p.collectionSlug === collection);
-    if (color !== "all")
-      list = list.filter((p) => p.variants.some((v) => v.colorName === color));
-
-    list = list.filter((p) => {
-      const price = p.promoPrice ?? p.basePrice;
-      return price <= maxPrice;
-    });
-
-    if (stockOnly) {
-      list = list.filter((p) =>
-        p.variants.some((v) => stockAvailable(v.stokSiap, v.reserved) > 0),
-      );
-    }
+    list = list.filter((p) =>
+      p.variants.some((variant) => {
+        if (color !== "all" && variant.colorName !== color) return false;
+        if (stockOnly && stockAvailable(variant.stokSiap, variant.reserved) <= 0) return false;
+        const price = effectivePrice(variant.price, variant.promoPrice);
+        return price <= maxPrice;
+      }),
+    );
 
     const sorted = [...list];
     sorted.sort((a, b) => {
-      if (sort === "termurah")
-        return (a.promoPrice ?? a.basePrice) - (b.promoPrice ?? b.basePrice);
-      if (sort === "termahal")
-        return (b.promoPrice ?? b.basePrice) - (a.promoPrice ?? a.basePrice);
+      if (sort === "termurah") {
+        const minPrice = (p: Product) => Math.min(...p.variants.map((v) => effectivePrice(v.price, v.promoPrice)));
+        return minPrice(a) - minPrice(b);
+      }
+      if (sort === "termahal") {
+        const maxPriceValue = (p: Product) => Math.max(...p.variants.map((v) => effectivePrice(v.price, v.promoPrice)));
+        return maxPriceValue(b) - maxPriceValue(a);
+      }
       if (sort === "nama") return a.name.localeCompare(b.name, "id");
       return b.code.localeCompare(a.code);
     });
@@ -275,9 +274,20 @@ export function CatalogBrowser({
           </div>
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-            {visible.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
+            {visible.map((product) => {
+              const matchingVariant = product.variants.find((variant) => {
+                if (color !== "all" && variant.colorName !== color) return false;
+                if (stockOnly && stockAvailable(variant.stokSiap, variant.reserved) <= 0) return false;
+                return effectivePrice(variant.price, variant.promoPrice) <= maxPrice;
+              });
+              return (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  variantId={matchingVariant?.id}
+                />
+              );
+            })}
           </div>
         )}
       </div>
