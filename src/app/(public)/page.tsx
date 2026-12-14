@@ -8,33 +8,16 @@ import { MediaFrame } from "@/components/ui/photo-placeholder";
 import { EditorialSection } from "@/components/ui/editorial-section";
 import { RatingStars } from "@/components/ui/badges";
 import { SocialLinks } from "@/components/ui/social-links";
-import {
-  listFeaturedProducts,
-  listCollections,
-  loadContent,
-  loadContentBlocks,
-  loadHeroSlides,
-  loadRunningImages,
-  loadStoreSetting,
-} from "@/lib/data";
+import { listFeaturedProducts, listCollections, loadContent, loadContentBlocks, loadHeroSlides, loadRunningImages, loadStoreSetting } from "@/lib/data";
 import { resolveContacts } from "@/lib/contacts";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [featured, collections, content, blocks, slides, store, runningImages] = await Promise.all([
-    listFeaturedProducts(),
-    listCollections(),
-    loadContent(),
-    loadContentBlocks(),
-    loadHeroSlides(),
-    loadStoreSetting(),
-    loadRunningImages(),
-  ]);
+  const [featured, collections, content, blocks, slides, store, runningImages] = await Promise.all([listFeaturedProducts(), listCollections(), loadContent(), loadContentBlocks(), loadHeroSlides(), loadStoreSetting(), loadRunningImages()]);
 
   const publishedCollections = collections.filter((c) => c.status === "PUBLISHED");
-  const customHomeBlocks = Object.values(blocks).filter((block) => block.key.startsWith("custom:home:"));
 
   const reviews = await prisma.review.findMany({
     where: { isApproved: true },
@@ -81,18 +64,11 @@ export default async function HomePage() {
       />
 
       <Section id="featured" tint="cream">
-        <SectionHeading
-          eyebrow="Pilihan Kami"
-          title="Produk Unggulan"
-          body="Pashmina viscose modal yang paling sering dipilih pelanggan."
-          action={{ href: "/explore", label: "Lihat semua produk" }}
-        />
+        <SectionHeading eyebrow="Pilihan Kami" title="Produk Unggulan" body="Pashmina viscose modal yang paling sering dipilih pelanggan." action={{ href: "/explore", label: "Lihat semua produk" }} />
         {featured.length === 0 ? (
           <div className="card px-6 py-12 text-center">
             <h3>Belum ada produk unggulan</h3>
-            <p className="measure mx-auto mt-2 text-sm text-cocoa-600">
-              Admin dapat menandai produk unggulan dari menu Products.
-            </p>
+            <p className="measure mx-auto mt-2 text-sm text-cocoa-600">Admin dapat menandai produk unggulan dari menu Products.</p>
             <Link href="/explore" className="btn btn-primary mt-5">
               Lihat Koleksi
             </Link>
@@ -107,22 +83,12 @@ export default async function HomePage() {
       </Section>
 
       <Section id="collections" tint="white">
-        <SectionHeading
-          eyebrow="Collections"
-          title="Koleksi Terbaru"
-          body="Setiap koleksi punya cerita dan tanggal launching sendiri."
-          action={{ href: "/explore/collections", label: "Lihat semua koleksi" }}
-        />
+        <SectionHeading eyebrow="Collections" title="Koleksi Terbaru" body="Setiap koleksi punya cerita dan tanggal launching sendiri." action={{ href: "/explore/collections", label: "Lihat semua koleksi" }} />
         <div className="grid gap-6 md:grid-cols-2">
           {publishedCollections.map((collection, i) => (
             <article key={collection.id} className={`group ${i === 0 ? "md:row-span-2" : ""}`}>
               <Link href={`/explore/collections/${collection.slug}`} className="block">
-                <MediaFrame
-                  url={collection.heroImage}
-                  alt={`Foto campaign koleksi ${collection.name}`}
-                  label="Foto campaign"
-                  ratio={i === 0 ? "portrait" : "wide"}
-                />
+                <MediaFrame url={collection.heroImage} alt={`Foto campaign koleksi ${collection.name}`} label="Foto campaign" ratio={i === 0 ? "portrait" : "wide"} />
               </Link>
               <div className="mt-4">
                 <h3>
@@ -133,9 +99,7 @@ export default async function HomePage() {
                 <p className="measure mt-1 text-sm text-cocoa-600">{collection.description}</p>
                 <p className="mt-2 text-xs text-cocoa-500">
                   {collection.productSlugs.length} produk
-                  {collection.launchDate
-                    ? `, launching ${new Date(collection.launchDate).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}`
-                    : ""}
+                  {collection.launchDate ? `, launching ${new Date(collection.launchDate).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}` : ""}
                 </p>
               </div>
             </article>
@@ -144,22 +108,14 @@ export default async function HomePage() {
       </Section>
 
       <Section id="warna" tint="blush">
-        <SectionHeading
-          eyebrow="Pilihan Warna"
-          title="Warna untuk Setiap Hari"
-          body="Warna diambil dari varian produk Published yang tersedia."
-        />
+        <SectionHeading eyebrow="Pilihan Warna" title="Warna untuk Setiap Hari" body="Warna diambil dari varian produk Published yang tersedia." />
         {colorOptions.length === 0 ? (
           <p className="text-sm text-cocoa-600">Belum ada warna tersedia.</p>
         ) : (
           <div className="flex flex-wrap gap-4">
             {colorOptions.map((color) => (
               <div key={color.colorName} className="flex items-center gap-3">
-                <span
-                  aria-hidden="true"
-                  className="h-10 w-10 rounded-full border border-plum-200"
-                  style={{ backgroundColor: color.colorHex }}
-                />
+                <span aria-hidden="true" className="h-10 w-10 rounded-full border border-plum-200" style={{ backgroundColor: color.colorHex }} />
                 <span className="text-sm text-cocoa-600">{color.colorName}</span>
               </div>
             ))}
@@ -197,29 +153,8 @@ export default async function HomePage() {
         />
       </Section>
 
-      {customHomeBlocks.map((block, index) => (
-        <Section key={block.key} id={block.key.replace(/[^a-zA-Z0-9]+/g, "-")} tint={index % 2 === 0 ? "white" : "blush"}>
-          <EditorialSection
-            imageUrl={block.imageUrl}
-            imageAlt={block.title}
-            imageLabel="Foto konten"
-            ratio="wide"
-            layout={block.layout}
-            index={index}
-            eyebrow="Konten Pilihan"
-            title={block.title}
-            body={block.body}
-          />
-        </Section>
-      ))}
-
       <Section id="style" tint="blush">
-        <SectionHeading
-          eyebrow="Style Inspiration"
-          title="Inspirasi Gaya Harian"
-          body="Ide padu padan dari koleksi kami."
-          action={{ href: "/explore/style-guide", label: "Buka Style Guide" }}
-        />
+        <SectionHeading eyebrow="Style Inspiration" title="Inspirasi Gaya Harian" body="Ide padu padan dari koleksi kami." action={{ href: "/explore/style-guide", label: "Buka Style Guide" }} />
         <div className="grid gap-6 md:grid-cols-3">
           {parseInspiration(content.styleInspiration).map((item) => (
             <article key={item.title} className="card overflow-hidden">
@@ -239,18 +174,14 @@ export default async function HomePage() {
       <Section id="review" tint="cream">
         <SectionHeading eyebrow="Review" title="Kata Pelanggan" body="Ulasan yang tampil sudah disetujui admin." />
         {reviews.length === 0 ? (
-          <div className="card px-6 py-10 text-center text-sm text-cocoa-600">
-            Belum ada ulasan yang disetujui.
-          </div>
+          <div className="card px-6 py-10 text-center text-sm text-cocoa-600">Belum ada ulasan yang disetujui.</div>
         ) : (
           <div className="grid gap-6 md:grid-cols-3">
             {reviews.map((review) => (
               <blockquote key={review.id} className="card p-6">
                 <RatingStars value={review.rating} />
                 <p className="mt-3 text-sm text-cocoa-600">{review.body}</p>
-                <footer className="mt-4 text-xs text-cocoa-500">
-                  {review.user.name} - pembelian terverifikasi
-                </footer>
+                <footer className="mt-4 text-xs text-cocoa-500">{review.user.name} - pembelian terverifikasi</footer>
               </blockquote>
             ))}
           </div>
@@ -280,9 +211,7 @@ export default async function HomePage() {
         <div className="flex flex-col items-center gap-4 text-center">
           <p className="text-xs font-medium tracking-[0.2em] text-plum-200 uppercase">Media Sosial</p>
           <h2 className="text-cream">Ikuti Keseharian Kami</h2>
-          <p className="measure text-sm text-plum-100">
-            Lihat koleksi terbaru, tutorial, dan gaya harian di Instagram dan TikTok @dindelionhijab.
-          </p>
+          <p className="measure text-sm text-plum-100">Lihat koleksi terbaru, tutorial, dan gaya harian di Instagram dan TikTok @dindelionhijab.</p>
           <SocialLinks contacts={resolveContacts(store)} variant="button" className="justify-center" />
         </div>
       </Section>

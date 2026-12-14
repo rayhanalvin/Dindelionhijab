@@ -45,12 +45,12 @@
 
 ## Revisi CMS blok publik
 - Admin Website Content sekarang memiliki tombol Tambah Blok, Edit, dan Hapus.
-- Blok baru mendukung target Home atau Tentang Kami.
+- Blok baru mendukung seluruh target publik/pelanggan: Home, Tentang Kami, Explore, Collections, Detail Produk, Style Guide, Customer Care, Shopping Bag, Checkout, Payment, Akun Pelanggan, Track Order, Daftar, Login, Lupa Password, Reset Password, Lengkapi Username, dan Verifikasi Email.
 - Key blok kustom memakai prefix `custom:home:` atau `custom:tentang-kami:`; tidak ada perubahan Prisma/schema/migrasi.
 - Blok dengan status Published tampil otomatis di rute publik; Draft tidak dimuat.
-- Kontainer publik diperlebar dari 1200 px menjadi 1280 px agar blok editorial menyamai lebar section lain.
+- Kontainer publik diperlebar dari 1200 px menjadi 1280 px agar blok editorial menyamai lebar section lain. Kartu Blok Konten halaman admin menggunakan satu kolom berlebar penuh.
 - Perubahan existing/announcement/navbar/footer tetap sinkron melalui loader CMS pada layout publik dan halaman pelanggan yang membagikan sumber data.
-- Validasi: lint PASS, typecheck PASS, build PASS 68 rute, Home/Tentang Kami HTTP 200.
+- Validasi lanjutan: lint PASS, typecheck PASS, build PASS 68 rute, dan route publik Home/Tentang Kami HTTP 200. Blok Home/Tentang dirender sekali melalui layout global agar tidak duplikat.
 
 ## Keputusan rilis
 - GitHub commit: `9d0ea34` (`fix: revise checkout catalog finance and dashboard`)

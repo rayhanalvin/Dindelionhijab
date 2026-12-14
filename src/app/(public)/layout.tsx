@@ -1,7 +1,8 @@
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { ToastRegion } from "@/components/ui/toast";
-import { loadContent, loadStoreSetting } from "@/lib/data";
+import { loadContent, loadContentBlocks, loadStoreSetting } from "@/lib/data";
+import { CustomPublicContent } from "@/components/layout/custom-public-content";
 import { resolveContacts } from "@/lib/contacts";
 
 /**
@@ -24,8 +25,9 @@ export default async function PublicLayout({ children }: { children: React.React
   // dicatat di log server (Bab 8; bukan try/catch kosong).
   let content: Record<string, string> = {};
   let store: Awaited<ReturnType<typeof loadStoreSetting>> = null;
+  let blocks: Awaited<ReturnType<typeof loadContentBlocks>> = {};
   try {
-    [content, store] = await Promise.all([loadContent(), loadStoreSetting()]);
+    [content, store, blocks] = await Promise.all([loadContent(), loadStoreSetting(), loadContentBlocks()]);
   } catch (error) {
     console.error("[public-layout] gagal memuat konten atau profil toko", error);
   }
@@ -34,7 +36,10 @@ export default async function PublicLayout({ children }: { children: React.React
   return (
     <div className="flex min-h-screen flex-col bg-cream">
       <SiteHeader announcement={content.announcement ?? ""} />
-      <main className="flex-1">{children}</main>
+      <main className="flex-1">
+        <CustomPublicContent blocks={Object.values(blocks).filter((block) => block.key.startsWith("custom:"))} />
+        {children}
+      </main>
       <SiteFooter contacts={contacts} />
       <ToastRegion />
     </div>

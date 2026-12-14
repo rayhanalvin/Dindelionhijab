@@ -34,11 +34,28 @@ export default async function AdminContentPage() {
   const grouped = blocks.map((b) => ({
     ...b,
     page:
-      b.key.startsWith("custom:home:")
-        ? "Home - Blok Tambahan"
-        : b.key.startsWith("custom:tentang-kami:")
-          ? "Tentang Kami - Blok Tambahan"
-          : (CONTENT_PAGE[b.key] ?? `Konten Tambahan - ${b.key}`),
+      b.key.startsWith("custom:")
+        ? `${({
+            home: "Home",
+            "tentang-kami": "Tentang Kami",
+            explore: "Explore",
+            "produk-detail": "Detail Produk",
+            collections: "Collections",
+            "style-guide": "Style Guide",
+            "customer-care": "Customer Care",
+            bag: "Shopping Bag",
+            checkout: "Checkout",
+            payment: "Payment",
+            akun: "Akun Pelanggan",
+            "track-order": "Track Order",
+            daftar: "Daftar",
+            login: "Login",
+            "lupa-password": "Lupa Password",
+            "reset-password": "Reset Password",
+            "lengkapi-username": "Lengkapi Username",
+            "verifikasi-email": "Verifikasi Email",
+          } as Record<string, string>)[b.key.split(":")[1] ?? ""] ?? "Halaman Publik"} - Blok Tambahan`
+        : (CONTENT_PAGE[b.key] ?? `Konten Tambahan - ${b.key}`),
   }));
 
   return (

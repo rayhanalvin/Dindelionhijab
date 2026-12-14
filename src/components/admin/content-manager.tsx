@@ -20,6 +20,27 @@ export interface ContentRow {
   page?: string;
 }
 
+const TARGET_OPTIONS = [
+  { value: "custom:home", label: "Home" },
+  { value: "custom:tentang-kami", label: "Tentang Kami" },
+  { value: "custom:explore", label: "Explore" },
+  { value: "custom:produk-detail", label: "Detail Produk" },
+  { value: "custom:collections", label: "Collections" },
+  { value: "custom:style-guide", label: "Style Guide" },
+  { value: "custom:customer-care", label: "Customer Care" },
+  { value: "custom:bag", label: "Shopping Bag" },
+  { value: "custom:checkout", label: "Checkout" },
+  { value: "custom:payment", label: "Payment" },
+  { value: "custom:akun", label: "Akun Pelanggan" },
+  { value: "custom:track-order", label: "Track Order" },
+  { value: "custom:daftar", label: "Daftar" },
+  { value: "custom:login", label: "Login" },
+  { value: "custom:lupa-password", label: "Lupa Password" },
+  { value: "custom:reset-password", label: "Reset Password" },
+  { value: "custom:lengkapi-username", label: "Lengkapi Username" },
+  { value: "custom:verifikasi-email", label: "Verifikasi Email" },
+];
+
 const LAYOUT_OPTIONS = [
   { value: "auto", label: "Otomatis (gantian)" },
   { value: "image-left", label: "Gambar kiri, deskripsi kanan" },
@@ -51,7 +72,7 @@ export function ContentManager({ blocks }: { blocks: ContentRow[] }) {
     setEdit(row);
     setForm({
       key: row.key,
-      pageTarget: row.key.startsWith("custom:tentang-kami:") ? "custom:tentang-kami" : "custom:home",
+      pageTarget: `custom:${row.key.split(":")[1] ?? "home"}`,
       title: row.title,
       body: row.body,
       imageUrl: row.imageUrl,
@@ -154,7 +175,7 @@ export function ContentManager({ blocks }: { blocks: ContentRow[] }) {
         {Object.entries(groups).map(([page, rows]) => (
           <div key={page}>
             <h3 className="mb-2 text-sm font-medium tracking-wide text-plum-700">{page}</h3>
-            <div className="grid gap-2 md:grid-cols-2">
+            <div className="grid w-full gap-3 grid-cols-1">
               {rows.map((row) => (
                 <div
                   key={row.id}
@@ -207,8 +228,9 @@ export function ContentManager({ blocks }: { blocks: ContentRow[] }) {
               <div>
                 <label htmlFor="ct-page" className="label">Halaman tujuan</label>
                 <select id="ct-page" value={form.pageTarget} onChange={(e) => setForm({ ...form, pageTarget: e.target.value })} className="field">
-                  <option value="custom:home">Home</option>
-                  <option value="custom:tentang-kami">Tentang Kami</option>
+                  {TARGET_OPTIONS.map((target) => (
+                    <option key={target.value} value={target.value}>{target.label}</option>
+                  ))}
                 </select>
               </div>
               <Field id="ct-key" label="Nama blok (wajib)" value={form.key} onChange={(v) => setForm({ ...form, key: v })} required hint="Contoh: promo-ramadhan" />
