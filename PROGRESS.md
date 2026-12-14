@@ -44,11 +44,13 @@
 - Tidak ada data production ditulis
 
 ## Keputusan rilis
-- BELUM COMMIT
-- BELUM PUSH
-- BELUM DEPLOY VERCEL
+- GitHub commit: `9d0ea34` (`fix: revise checkout catalog finance and dashboard`)
+- Branch release: `main`
+- Branch rollback: `main-pre-release-20261214` (dipush ke origin)
+- Vercel project: `rayhanalvin/dindelionhijab_`
+- Production alias: https://dindelionhijab.vercel.app
+- Deployment: alias produksi siap setelah smoke curl autentikasi
 - BELUM MIGRASI/RESET PRODUCTION
-- Menunggu pemilik meninjau diff dan memberikan persetujuan eksplisit untuk commit/push/deploy.
 
 ## Risiko
 - Database production dan secret tidak diakses saat pengujian.
