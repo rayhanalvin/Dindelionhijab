@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { AccountMenu } from "@/components/layout/account-menu";
 import { NotificationBell, type AppNotification } from "@/components/layout/notification-bell";
+import { ToastRegion } from "@/components/ui/toast";
 
 interface MenuChild {
   href: string;
@@ -267,6 +268,7 @@ export function AdminShell({
 
         <main className="flex-1 p-4 md:p-6">{children}</main>
       </div>
+      <ToastRegion />
     </div>
   );
 }

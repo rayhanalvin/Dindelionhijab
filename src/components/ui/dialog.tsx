@@ -24,13 +24,23 @@ export function Dialog({
   size?: "sm" | "md" | "lg" | "xl";
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+
+  // Simpan callback terbaru di ref agar efek di bawah tidak perlu bergantung
+  // padanya. Bila efek bergantung pada onClose (fungsi baru tiap render),
+  // fokus panel akan diambil ulang tiap kali pengguna mengetik sehingga input
+  // hanya menerima satu huruf.
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") onCloseRef.current();
     };
     document.addEventListener("keydown", onKey);
+    // Fokuskan panel hanya sekali saat dialog dibuka.
     panelRef.current?.focus();
     // Cegah gulir latar saat dialog terbuka.
     const prev = document.body.style.overflow;
@@ -39,7 +49,7 @@ export function Dialog({
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
