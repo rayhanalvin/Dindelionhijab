@@ -184,6 +184,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           image: user.image,
           role: user.role,
           username: user.username,
+          whatsapp: user.whatsapp,
           emailVerifiedAt: user.emailVerified ? user.emailVerified.toISOString() : null,
         };
       },
@@ -208,6 +209,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (user) {
         token.role = (user as { role?: Role }).role ?? "PELANGGAN";
         token.username = (user as { username?: string | null }).username ?? null;
+        token.whatsapp = (user as { whatsapp?: string | null }).whatsapp ?? null;
         token.emailVerifiedAt = (user as { emailVerifiedAt?: string | null }).emailVerifiedAt ?? null;
         token.avatar = (user as { image?: string | null }).image ?? null;
         token.uid = user.id ?? token.sub;
@@ -218,11 +220,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (token.uid && (!token.username || !token.role || trigger === "update")) {
         const dbUser = await prisma.user.findUnique({
           where: { id: String(token.uid) },
-          select: { role: true, username: true, emailVerified: true, image: true },
+          select: { role: true, username: true, emailVerified: true, image: true, whatsapp: true },
         });
         if (dbUser) {
           token.role = dbUser.role;
           token.username = dbUser.username;
+          token.whatsapp = dbUser.whatsapp;
           token.emailVerifiedAt = dbUser.emailVerified ? dbUser.emailVerified.toISOString() : null;
           token.avatar = dbUser.image;
         }
@@ -234,6 +237,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         session.user.id = String(token.uid ?? token.sub ?? "");
         session.user.role = (token.role as Role) ?? "PELANGGAN";
         session.user.username = (token.username as string | null) ?? null;
+        session.user.whatsapp = (token.whatsapp as string | null) ?? null;
         session.user.emailVerifiedAt = (token.emailVerifiedAt as string | null) ?? null;
         session.user.image = (token.avatar as string | null) ?? session.user.image ?? null;
       }

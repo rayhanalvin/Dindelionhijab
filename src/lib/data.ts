@@ -183,6 +183,22 @@ export async function loadContentWithImages() {
   );
 }
 
+export interface ContentBlockFull {
+  key: string;
+  title: string;
+  body: string;
+  imageUrl: string;
+  layout: string;
+}
+
+/** Blok konten lengkap (termasuk layout) untuk bagian editorial (Bab 9). */
+export async function loadContentBlocks(): Promise<Record<string, ContentBlockFull>> {
+  const blocks = await prisma.contentBlock.findMany({ where: { status: "PUBLISHED" } });
+  return Object.fromEntries(
+    blocks.map((b) => [b.key, { key: b.key, title: b.title, body: b.body, imageUrl: b.imageUrl, layout: b.layout }]),
+  );
+}
+
 export async function loadStoreSetting() {
   return getSetting<{
     name: string;

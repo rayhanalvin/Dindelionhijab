@@ -211,6 +211,7 @@ export const contentBlockSchema = z.object({
   title: z.string().trim().min(2),
   body: z.string().trim().min(2),
   imageUrl: z.string().trim().default(""),
+  layout: z.enum(["auto", "image-left", "image-right"]).default("auto"),
   status: z.enum(["DRAFT", "PUBLISHED"]).default("DRAFT"),
   publishAt: z.coerce.date().nullable().optional(),
 });

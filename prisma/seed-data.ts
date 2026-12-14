@@ -339,62 +339,77 @@ async function main() {
     {
       key: "announcement",
       title: "Announcement Bar",
-      body: "",
+      body: "Gratis konsultasi warna lewat WhatsApp. Koleksi The Romantic Edit sudah tersedia.",
     },
     {
       key: "brandStory",
       title: "Brand Story",
-      body: "Dindelion Hijab membuat pashmina viscose modal dengan warna lembut untuk harimu. Kami memilih kain yang jatuh lembut, jahitan rapi, dan warna yang mudah dipadukan. Data uji sebelum rilis.",
+      body: "Dindelion Hijab lahir dari kecintaan pada pashmina viscose modal yang jatuh lembut dan nyaman dipakai seharian. Kami memilih kain berkualitas, menjaga kerapian jahitan, dan menyiapkan warna lembut yang mudah dipadukan. Setiap koleksi dirancang dengan nuansa Modern Romantic yang feminin, elegan, dan tetap terjangkau, agar kamu percaya diri di setiap momen.",
     },
     {
       key: "vision",
       title: "Visi",
-      body: "Menjadi pilihan utama pashmina viscose modal di Indonesia dengan warna dan kualitas yang konsisten. Data uji sebelum rilis.",
+      body: "Menjadi brand pashmina viscose modal pilihan utama di Indonesia yang dikenal karena kualitas konsisten, warna lembut yang khas, dan pengalaman belanja yang hangat.",
     },
     {
       key: "mission",
       title: "Misi",
-      body: "Memilih kain viscose modal yang nyaman dipakai seharian.|Menjaga kerapian jahitan dan konsistensi warna di setiap batch.|Melayani pelanggan dengan ramah dan jelas.",
+      body: "Memilih kain viscose modal yang lembut, adem, dan jatuh indah di wajah.|Menjaga kerapian jahitan serta konsistensi warna di setiap batch produksi.|Menghadirkan warna dan desain bernuansa Modern Romantic yang mudah dipadukan.|Melayani pelanggan dengan ramah, jujur, dan jelas di setiap kanal.",
     },
     {
       key: "values",
       title: "Values",
-      body: "Kualitas|Setiap batch melewati pemeriksaan sebelum masuk stok jual.||Warna Konsisten|Warna dijaga sama antar batch dan di seluruh kanal.||Ramah|Kami menjawab pertanyaanmu dengan jelas dan cepat.",
+      body: "Kualitas|Setiap unit melewati pemeriksaan sebelum masuk stok jual, sehingga yang sampai ke tanganmu selalu rapi.||Warna Konsisten|Palet Dusty Rose, Mocha Latte, dan Plum dijaga sama di setiap produksi.||Feminin & Elegan|Desain bernuansa Modern Romantic yang lembut, anggun, dan tetap stylish.||Ramah|Kami menjawab pertanyaanmu dengan jelas dan cepat lewat WhatsApp maupun email.",
     },
     {
       key: "journey",
       title: "Perjalanan Brand",
-      body: "2024|Awal Produksi|Batch pertama pashmina viscose modal dibuat.||2025|Toko Offline|Melayani pelanggan langsung di toko.||2026|Website dan Aplikasi|Belanja dan melacak pesanan dari satu tempat.",
+      body: "2024|Awal Produksi|Batch pertama pashmina viscose modal dibuat dengan standar jahitan yang ketat.||2025|Toko Offline|Melayani pelanggan langsung dan mendengar masukan mereka secara tatap muka.||2026|Website dan Aplikasi|Belanja, melacak pesanan, dan mengelola pembayaran dari satu tempat.",
     },
     {
       key: "quality",
       title: "Komitmen Kualitas",
-      body: "Setiap unit diperiksa sebelum dikirim. Kami mencatat catatan cacat dan menggantinya bila perlu. Data uji sebelum rilis.",
+      body: "Setiap unit diperiksa sebelum dikirim. Kami mencatat setiap catatan cacat dan menggantinya bila perlu, sehingga kamu menerima pashmina dalam kondisi terbaik. Kepuasanmu adalah prioritas kami.",
     },
     {
       key: "material",
       title: "Detail Material",
-      body: "Viscose modal adalah serat yang lembut, adem, dan jatuh dengan ringan. Cocok untuk hijab harian karena mudah dibentuk dan tidak kaku. Ukuran 175 x 75 cm, tekstur halus dengan sedikit kilau matte, finishing jahit tepi rapi.",
+      body: "Viscose modal adalah serat yang lembut, adem, dan jatuh ringan di wajah. Cocok untuk hijab harian karena mudah dibentuk, tidak kaku, dan nyaman dipakai seharian. Ukuran 175 x 75 cm, tekstur halus dengan sedikit kilau matte, serta finishing jahit tepi yang rapi.",
     },
     {
       key: "styleInspiration",
       title: "Style Inspiration",
-      body: "OOTD Netral untuk Kerja (uji)|Padukan pashmina warna Mocha Latte dengan kemeja putih dan celana netral.||Tutorial Pashmina Simple (uji)|Langkah singkat melipat pashmina agar rapi di wajah.||Warna Lembut untuk Hari Cerah (uji)|Dusty Rose dan Plum untuk kesan hangat.",
+      body: "OOTD Netral untuk Kerja|Padukan pashmina warna Mocha Latte dengan kemeja putih dan celana netral untuk tampilan rapi dan profesional.||Tutorial Pashmina Simple|Lipat pashmina menjadi dua, kenakan dengan satu sisi lebih panjang, lalu semat agar rapi di wajah.||Warna Lembut untuk Hari Cerah|Dusty Rose dan Plum memberi kesan hangat dan anggun untuk aktivitas harian maupun acara spesial.||Gaya Elegan untuk Acara|Pilih warna Plum dengan detail lipatan asimetris untuk siluet yang anggun dan modern.",
     },
     {
       key: "faq",
       title: "FAQ",
-      body: "Bagaimana cara merawat pashmina viscose modal?|Cuci tangan dengan air dingin, jangan gunakan pemutih, setrika suhu rendah, dan jemur di tempat teduh.||Berapa lama pesanan dikirim?|Pesanan dikemas dalam 1 sampai 2 hari kerja setelah pembayaran lunas.||Apakah bisa mengajukan retur?|Bisa, maksimal 7 hari setelah pesanan berstatus Delivered.||Metode pembayaran apa saja yang tersedia?|QRIS, virtual account, transfer bank, dan e-wallet lewat Midtrans.",
+      body: "Bagaimana cara merawat pashmina viscose modal?|Cuci tangan dengan air dingin, hindari pemutih, setrika suhu rendah, dan jemur di tempat teduh agar warna tetap lembut.||Berapa lama pesanan dikirim?|Pesanan dikemas dalam 1 sampai 2 hari kerja setelah pembayaran terverifikasi, lalu dikirim sesuai ekspedisi pilihanmu.||Apakah bisa mengajukan retur?|Bisa, maksimal 7 hari setelah pesanan berstatus Diterima, dengan menyertakan alasan dan foto produk.||Metode pembayaran apa saja yang tersedia?|Transfer bank, QRIS, dan virtual account. Semua metode aktif tampil di halaman Checkout dan Pembayaran.||Apakah bisa mengambil pesanan di toko?|Bisa, pilih Ambil Sendiri di Toko saat checkout bila opsi itu diaktifkan admin.",
     },
     {
       key: "terms",
       title: "Syarat dan Ketentuan",
-      body: "Dengan berbelanja di Dindelion Hijab, kamu setuju pada aturan pembelian, pembayaran, pengiriman, dan retur yang berlaku. Data uji sebelum rilis.",
+      body: "Dengan berbelanja di Dindelion Hijab, kamu menyetujui aturan pembelian, pembayaran, pengiriman, dan retur yang berlaku. Pesanan diproses setelah pembayaran terverifikasi. Harga dapat berubah tanpa pemberitahuan, namun harga pesanan yang sudah dibuat tidak berubah. Retur diterima sesuai kebijakan yang tercantum, dan setiap sengketa diselesaikan secara musyawarah.",
     },
     {
       key: "privacy",
       title: "Kebijakan Privasi",
-      body: "Kami memakai data pribadimu hanya untuk memproses pesanan dan menjawab pertanyaanmu. Data pribadi hanya ditampilkan kepada pemilik akun dan admin. Data uji sebelum rilis.",
+      body: "Kami menggunakan data pribadimu hanya untuk memproses pesanan, mengirim notifikasi, dan menjawab pertanyaanmu. Data pribadi hanya dapat dilihat oleh pemilik akun dan admin. Kami tidak menjual atau membagikan datamu kepada pihak ketiga, kecuali kepada penyedia layanan pembayaran dan pengiriman yang diperlukan untuk memenuhi pesananmu.",
+    },
+    {
+      key: "paymentInfo",
+      title: "Informasi dan Panduan Pembayaran",
+      body: "Pilih metode pembayaran yang aktif di halaman Checkout atau Pembayaran. Untuk transfer manual, transfer sesuai nominal lalu unggah bukti pembayaran; admin akan memverifikasi. Untuk pembayaran otomatis (payment gateway), status diperbarui otomatis setelah provider mengonfirmasi. Selesaikan pembayaran sebelum batas waktu agar pesanan tidak dibatalkan.",
+    },
+    {
+      key: "shippingInfo",
+      title: "Informasi dan Panduan Pengiriman",
+      body: "Ongkos kirim dihitung berdasarkan berat dan tujuan. Pesanan dikemas dalam 1 sampai 2 hari kerja setelah pembayaran terverifikasi. Nomor resi tampil di halaman Track Order setelah admin mengisi atau ekspedisi mengabari. Kamu juga dapat memilih Ambil Sendiri di Toko bila opsi itu aktif.",
+    },
+    {
+      key: "collectionsIntro",
+      title: "Pengantar Collections",
+      body: "Setiap koleksi Dindelion Hijab punya cerita dan tanggal launching sendiri. Jelajahi koleksi yang dirancang dengan nuansa Modern Romantic untuk menemukan warna dan gaya favoritmu.",
     },
   ];
   for (const block of blocks) {

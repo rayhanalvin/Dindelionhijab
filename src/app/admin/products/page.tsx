@@ -1,39 +1,35 @@
 import Image from "next/image";
+import Link from "next/link";
 import { PageHeader, Card, DataTable, EmptyRow } from "@/components/admin/admin-ui";
 import { Guide } from "@/components/admin/guide";
+import { Tabs } from "@/components/ui/tabs";
 import { StatusBadge } from "@/components/ui/badges";
 import { ProductActions } from "@/components/admin/product-actions";
 import { ProductDialog } from "@/components/admin/product-form";
-import { adminProducts, adminProductOptions } from "@/lib/admin-queries";
+import { TaxonomyManager } from "@/components/admin/taxonomy-manager";
+import { adminProducts, adminProductOptions, adminTaxonomy, adminVariants } from "@/lib/admin-queries";
 import { formatRupiah } from "@/lib/format";
 import { PRODUCT_STATUS_LABEL } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
+/**
+ * Kelola Produk: menggabungkan Daftar Produk, Kategori & Koleksi, dan Varian
+ * Warna dalam satu halaman dengan tab (Bab 5, Bab 7).
+ */
 export default async function AdminProductsPage() {
-  const [products, { categories, collections }] = await Promise.all([
+  const [products, { categories, collections }, taxonomy, variants] = await Promise.all([
     adminProducts(),
     adminProductOptions(),
+    adminTaxonomy(),
+    adminVariants(),
   ]);
 
-  return (
+  const produkTab = (
     <div>
-      <PageHeader
-        title="Daftar Produk"
-        subtitle="Tambah, edit, dan hapus produk beserta varian warna, foto, harga, dan status."
-        action={
-          <ProductDialog mode="create" categories={categories} collections={collections} />
-        }
-      />
-      <Guide title="Petunjuk pengelolaan Produk">
-        <ul>
-          <li>Produk berstatus <strong>Published</strong> tampil di katalog <strong>Explore</strong> dan Home.</li>
-          <li>Setiap produk membutuhkan minimal satu varian warna (SKU unik) dan minimal satu foto bila akan dipublikasikan.</li>
-          <li>Atur harga jual, promo (harus lebih kecil dari harga normal), berat, dan HPP untuk perhitungan laba.</li>
-          <li>Gunakan submenu <strong>Persediaan</strong> dan <strong>Modal Persediaan Awal</strong> di sidebar untuk mengelola stok.</li>
-        </ul>
-      </Guide>
-
+      <div className="mb-4 flex justify-end">
+        <ProductDialog mode="create" categories={categories} collections={collections} />
+      </div>
       <Card>
         <DataTable head={["Foto", "Kode", "Nama", "Harga", "Warna (SKU)", "Status", "Aksi"]}>
           {products.length === 0 ? (
@@ -115,12 +111,73 @@ export default async function AdminProductsPage() {
           )}
         </DataTable>
       </Card>
-
       <p className="mt-4 text-xs text-cocoa-500">
         SKU berformat DH-[KODE PRODUK]-[KODE WARNA]-[UKURAN] dan wajib unik. Harga
         jual wajib lebih besar dari 0. Promo harus lebih kecil dari harga normal.
         Produk Published wajib punya minimal satu warna dan satu foto.
       </p>
+    </div>
+  );
+
+  const kategoriTab = (
+    <TaxonomyManager categories={taxonomy.categories} collections={taxonomy.collections} />
+  );
+
+  const varianTab = (
+    <Card
+      action={
+        <Link href="/admin/products" className="btn btn-secondary">
+          Kelola di Daftar Produk
+        </Link>
+      }
+    >
+      <DataTable head={["Produk", "Warna", "Hex", "SKU", "Harga", "Promo", "Stok Siap", "Min"]}>
+        {variants.length === 0 ? (
+          <EmptyRow colSpan={8} label="Belum ada varian produk." />
+        ) : (
+          variants.map((v) => (
+            <tr key={v.id}>
+              <td className="px-3 py-3">{v.productName}</td>
+              <td className="px-3 py-3">{v.colorName}</td>
+              <td className="px-3 py-3">
+                <span className="inline-flex items-center gap-2">
+                  <span className="h-3 w-3 rounded-full border border-mauve" style={{ backgroundColor: v.colorHex }} />
+                  <span className="font-mono text-xs">{v.colorHex}</span>
+                </span>
+              </td>
+              <td className="px-3 py-3 font-mono text-xs">{v.sku}</td>
+              <td className="px-3 py-3">{formatRupiah(v.price)}</td>
+              <td className="px-3 py-3">{v.promoPrice > 0 ? formatRupiah(v.promoPrice) : "-"}</td>
+              <td className="px-3 py-3">{v.stokSiap}</td>
+              <td className="px-3 py-3">{v.minimum}</td>
+            </tr>
+          ))
+        )}
+      </DataTable>
+    </Card>
+  );
+
+  return (
+    <div>
+      <PageHeader
+        title="Kelola Produk"
+        subtitle="Daftar produk, kategori & koleksi, dan varian warna dalam satu tempat."
+      />
+      <Guide title="Petunjuk pengelolaan Produk">
+        <ul>
+          <li>Produk berstatus <strong>Published</strong> tampil di katalog <strong>Explore</strong> dan Home.</li>
+          <li>Setiap produk membutuhkan minimal satu varian warna (SKU unik) dan minimal satu foto bila akan dipublikasikan.</li>
+          <li>Atur harga jual, promo (harus lebih kecil dari harga normal), berat, HPP, dan foto pada form produk.</li>
+          <li>Kelola stok di tab <strong>Kelola Persediaan</strong> dan <strong>Riwayat Persediaan</strong> pada menu Products.</li>
+        </ul>
+      </Guide>
+      <Tabs
+        items={[
+          { id: "produk", label: "Daftar Produk", content: produkTab },
+          { id: "kategori", label: "Kategori & Koleksi", content: kategoriTab },
+          { id: "varian", label: "Varian Warna", content: varianTab },
+        ]}
+      />
     </div>
   );
 }

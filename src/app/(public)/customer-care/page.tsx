@@ -97,6 +97,20 @@ export default async function CustomerCarePage() {
         </div>
       </Section>
 
+      <Section tint="white">
+        <SectionHeading eyebrow="Informasi" title="Informasi & Panduan" />
+        <div className="grid gap-6 md:grid-cols-2">
+          <div className="card p-6">
+            <h3>Pembayaran</h3>
+            <p className="measure mt-2 text-sm text-cocoa-600">{content.paymentInfo ?? ""}</p>
+          </div>
+          <div className="card p-6">
+            <h3>Pengiriman</h3>
+            <p className="measure mt-2 text-sm text-cocoa-600">{content.shippingInfo ?? ""}</p>
+          </div>
+        </div>
+      </Section>
+
       <Section tint="cream">
         <SectionHeading eyebrow="Kebijakan" title="Privasi dan Terms" />
         <div className="grid gap-6 md:grid-cols-2">

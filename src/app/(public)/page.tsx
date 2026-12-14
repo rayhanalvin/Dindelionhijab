@@ -5,12 +5,14 @@ import { RunningImage } from "@/components/home/running-image";
 import { ProductCard } from "@/components/ui/product-card";
 import { Section, SectionHeading } from "@/components/ui/section";
 import { MediaFrame } from "@/components/ui/photo-placeholder";
+import { EditorialSection } from "@/components/ui/editorial-section";
 import { RatingStars } from "@/components/ui/badges";
 import { SocialLinks } from "@/components/ui/social-links";
 import {
   listFeaturedProducts,
   listCollections,
   loadContent,
+  loadContentBlocks,
   loadHeroSlides,
   loadRunningImages,
   loadStoreSetting,
@@ -21,10 +23,11 @@ import { prisma } from "@/lib/prisma";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [featured, collections, content, slides, store, runningImages] = await Promise.all([
+  const [featured, collections, content, blocks, slides, store, runningImages] = await Promise.all([
     listFeaturedProducts(),
     listCollections(),
     loadContent(),
+    loadContentBlocks(),
     loadHeroSlides(),
     loadStoreSetting(),
     loadRunningImages(),
@@ -180,15 +183,17 @@ export default async function HomePage() {
       </Section>
 
       <Section id="material" tint="white">
-        <div className="grid items-center gap-8 md:grid-cols-2">
-          <MediaFrame url="" alt="Detail material pashmina viscose modal" label="Foto material" ratio="wide" />
-          <div>
-            <SectionHeading eyebrow="Detail Material" title="Viscose Modal yang Jatuh Lembut" />
-            <p className="measure text-sm leading-relaxed text-cocoa-600">
-              {content.material ?? "Viscose modal adalah serat yang lembut, adem, dan jatuh dengan ringan."}
-            </p>
-          </div>
-        </div>
+        <EditorialSection
+          imageUrl={blocks.material?.imageUrl ?? ""}
+          imageAlt="Detail material pashmina viscose modal"
+          imageLabel="Foto material"
+          ratio="wide"
+          layout={blocks.material?.layout ?? "image-left"}
+          index={0}
+          eyebrow="Detail Material"
+          title={blocks.material?.title || "Viscose Modal yang Jatuh Lembut"}
+          body={blocks.material?.body ?? content.material ?? ""}
+        />
       </Section>
 
       <Section id="style" tint="blush">
@@ -236,18 +241,22 @@ export default async function HomePage() {
       </Section>
 
       <Section id="brand-story" tint="white">
-        <div className="grid items-center gap-8 md:grid-cols-2">
-          <div>
-            <SectionHeading eyebrow="Brand Story" title="Tentang Dindelion Hijab" />
-            <p className="measure text-sm leading-relaxed text-cocoa-600">
-              {content.brandStory ?? ""}
-            </p>
-            <Link href="/tentang-kami" className="btn btn-secondary mt-5">
+        <EditorialSection
+          imageUrl={blocks.brandStory?.imageUrl ?? ""}
+          imageAlt="Foto brand Dindelion Hijab"
+          imageLabel="Foto brand"
+          ratio="wide"
+          layout={blocks.brandStory?.layout ?? "image-right"}
+          index={1}
+          eyebrow="Brand Story"
+          title={blocks.brandStory?.title || "Tentang Dindelion Hijab"}
+          body={blocks.brandStory?.body ?? content.brandStory ?? ""}
+          action={
+            <Link href="/tentang-kami" className="btn btn-secondary">
               Baca selengkapnya
             </Link>
-          </div>
-          <MediaFrame url="" alt="Foto brand Dindelion Hijab" label="Foto brand" ratio="wide" />
-        </div>
+          }
+        />
       </Section>
 
       <Section id="media-sosial" tint="plum">

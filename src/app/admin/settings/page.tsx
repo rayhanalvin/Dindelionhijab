@@ -2,7 +2,6 @@ import { PageHeader, Card } from "@/components/admin/admin-ui";
 import { StatusBadge } from "@/components/ui/badges";
 import { SettingsForm } from "@/components/admin/settings-form";
 import { PaymentMethodsManager } from "@/components/admin/payment-methods-manager";
-import { DataReset } from "@/components/admin/data-reset";
 import { AvatarUploader } from "@/components/account/avatar-uploader";
 import { adminAuditLogs } from "@/lib/admin-queries";
 import { loadPickupSetting, loadShippingSetting, loadStoreSetting } from "@/lib/data";
@@ -12,25 +11,13 @@ import { formatDateTime } from "@/lib/format";
 export const dynamic = "force-dynamic";
 
 export default async function AdminSettingsPage() {
-  const [store, shipping, pickup, logs, methods, counts] = await Promise.all([
+  const [store, shipping, pickup, logs, methods] = await Promise.all([
     loadStoreSetting(),
     loadShippingSetting(),
     loadPickupSetting(),
     adminAuditLogs(),
     prisma.paymentMethod.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }),
-    Promise.all([
-      prisma.product.count(),
-      prisma.variant.count(),
-      prisma.order.count(),
-      prisma.payment.count(),
-      prisma.user.count({ where: { role: "PELANGGAN" } }),
-      prisma.expense.count(),
-      prisma.capital.count(),
-      prisma.review.count(),
-      prisma.notification.count(),
-    ]),
   ]);
-  const [products, variants, orders, payments, customers, expenses, capitals, reviews, notifications] = counts;
 
   return (
     <div>
@@ -95,12 +82,6 @@ export default async function AdminSettingsPage() {
             </ul>
           )}
         </Card>
-      </div>
-
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <DataReset
-          counts={{ products, variants, orders, payments, customers, expenses, capitals, reviews, notifications }}
-        />
       </div>
     </div>
   );

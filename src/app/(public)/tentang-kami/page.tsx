@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Section, SectionHeading } from "@/components/ui/section";
-import { MediaFrame } from "@/components/ui/photo-placeholder";
+import { EditorialSection } from "@/components/ui/editorial-section";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
-import { loadContent } from "@/lib/data";
+import { loadContent, loadContentBlocks } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 
@@ -13,9 +13,9 @@ export const metadata: Metadata = {
 };
 
 export default async function TentangKamiPage() {
-  const content = await loadContent();
+  const [content, blocks] = await Promise.all([loadContent(), loadContentBlocks()]);
   const mission = (content.mission ?? "").split("|").filter(Boolean);
-  const values = parsePairs(content.values, 3);
+  const values = parsePairs(content.values, 4);
   const journey = parseTriples(content.journey);
 
   return (
@@ -25,16 +25,17 @@ export default async function TentangKamiPage() {
       </div>
 
       <Section tint="cream">
-        <div className="grid items-center gap-8 md:grid-cols-2">
-          <div>
-            <p className="mb-2 text-xs font-medium tracking-[0.2em] text-mauve uppercase">Brand Story</p>
-            <h1>Dindelion Hijab</h1>
-            <p className="measure mt-4 text-sm leading-relaxed text-cocoa-600">
-              {content.brandStory ?? ""}
-            </p>
-          </div>
-          <MediaFrame url="" alt="Foto brand Dindelion Hijab" label="Foto brand" ratio="wide" />
-        </div>
+        <EditorialSection
+          imageUrl={blocks.brandStory?.imageUrl ?? ""}
+          imageAlt="Foto brand Dindelion Hijab"
+          imageLabel="Foto brand"
+          ratio="wide"
+          layout={blocks.brandStory?.layout ?? "image-right"}
+          index={0}
+          eyebrow="Brand Story"
+          title="Dindelion Hijab"
+          body={content.brandStory ?? ""}
+        />
       </Section>
 
       <Section tint="white">

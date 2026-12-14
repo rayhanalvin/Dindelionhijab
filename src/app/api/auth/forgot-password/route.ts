@@ -35,7 +35,7 @@ export async function POST(request: Request) {
         },
       });
       const base = appBaseUrl();
-      await sendEmail({
+      const sent = await sendEmail({
         to: data.email,
         subject: "Reset password Dindelion Hijab",
         html: emailShell(
@@ -45,11 +45,21 @@ export async function POST(request: Request) {
           `${base}/reset-password?token=${token}`,
         ),
       });
+      // Bila email service belum dikonfigurasi, jangan tampilkan seolah terkirim.
+      if (!sent) {
+        return NextResponse.json({
+          ok: true,
+          delivered: false,
+          message:
+            "Email service belum dikonfigurasi di server, sehingga tautan reset belum dapat dikirim. Hubungi admin (lihat docs/email-setup.md).",
+        });
+      }
     }
 
     // Pesan sama untuk email terdaftar dan tidak terdaftar (Bab 6 bagian F).
     return NextResponse.json({
       ok: true,
+      delivered: true,
       message: "Bila email terdaftar, kami sudah mengirim tautan reset ke alamat itu.",
     });
   } catch (error) {

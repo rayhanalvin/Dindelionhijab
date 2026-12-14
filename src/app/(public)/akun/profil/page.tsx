@@ -11,9 +11,8 @@ import { useSession } from "@/lib/session";
 export default function ProfilPage() {
   const { user, refresh, update } = useSession();
   const [name, setName] = useState(user?.name ?? "");
-  const [whatsapp, setWhatsapp] = useState("");
+  const [whatsapp, setWhatsapp] = useState(user?.whatsapp ?? "");
   const [username, setUsername] = useState(user?.username ?? "");
-  const [changeUsername, setChangeUsername] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [globalError, setGlobalError] = useState("");
   const [sendingVerify, setSendingVerify] = useState(false);
@@ -49,7 +48,7 @@ export default function ProfilPage() {
       body: JSON.stringify({
         name,
         whatsapp: whatsapp || undefined,
-        username: changeUsername ? username : undefined,
+        username: username && username !== user?.username ? username : undefined,
       }),
     });
     const data = (await res.json()) as { ok: boolean; message?: string; fieldErrors?: Record<string, string> };
@@ -59,6 +58,7 @@ export default function ProfilPage() {
       return;
     }
     showToast("Profil disimpan.");
+    await update();
     refresh();
   });
 
@@ -84,11 +84,32 @@ export default function ProfilPage() {
   return (
     <div className="space-y-6">
       <div className="card p-6">
-        <h2 className="text-xl">Foto Profil</h2>
-        <p className="mt-1 mb-4 text-sm text-cocoa-600">
-          Foto ini tampil di samping namamu pada navbar dan menu akun.
+        <h2 className="text-xl">Foto Profil & Data Akun</h2>
+        <p className="mt-1 text-sm text-cocoa-600">
+          Unggah, ganti, atau hapus foto profil sekaligus ubah informasi akunmu di
+          halaman ini. Foto tampil pada navbar dan menu akun.
         </p>
-        <AvatarUploader />
+
+        <div className="mt-5 border-b border-plum-100 pb-5">
+          <AvatarUploader />
+        </div>
+
+        <form onSubmit={save.handle} className="mt-5 space-y-4">
+          {globalError ? <FormError message={globalError} /> : null}
+          <Field id="nama" label="Nama lengkap" value={name} onChange={setName} required error={errors.name} />
+          <Field id="wa" label="WhatsApp" value={whatsapp} onChange={setWhatsapp} error={errors.whatsapp} hint="Nomor aktif untuk dihubungi." />
+          <Field
+            id="username"
+            label="Username"
+            value={username}
+            onChange={(v) => setUsername(v.toLowerCase())}
+            error={errors.username}
+            required
+            hint="3 sampai 20 karakter, huruf kecil, angka, garis bawah. Harus unik."
+          />
+          <Field id="email" label="Email" value={user?.email ?? ""} onChange={() => {}} disabled hint="Email akun tidak dapat diubah." />
+          <SubmitRow loading={save.loading} label="Simpan profil" />
+        </form>
       </div>
 
       <div className="card p-6">
@@ -124,31 +145,6 @@ export default function ProfilPage() {
             {sendingVerify ? "Mengirim..." : "Kirim tautan verifikasi email"}
           </button>
         )}
-      </div>
-
-      <div className="card p-6">
-        <h2 className="text-xl">My Profile</h2>
-        <p className="mt-1 text-sm text-cocoa-600">
-          Email akun tidak dapat diubah. Username hanya dapat diubah satu kali.
-        </p>
-        <form onSubmit={save.handle} className="mt-4 space-y-4">
-          {globalError ? <FormError message={globalError} /> : null}
-          <Field id="nama" label="Nama lengkap" value={name} onChange={setName} required error={errors.name} />
-          <Field id="wa" label="WhatsApp" value={whatsapp} onChange={setWhatsapp} error={errors.whatsapp} />
-          <Field id="email" label="Email" value={user?.email ?? ""} onChange={() => {}} disabled />
-          {changeUsername ? (
-            <Field id="username" label="Username baru" value={username} onChange={(v) => setUsername(v.toLowerCase())} error={errors.username} hint="3 sampai 20 karakter, huruf kecil, angka, garis bawah." />
-          ) : (
-            <div>
-              <span className="label">Username</span>
-              <p className="field !bg-cocoa-50">{user?.username ?? "-"}</p>
-              <button type="button" onClick={() => setChangeUsername(true)} className="mt-2 text-xs text-plum-700 underline">
-                Ubah username (satu kali)
-              </button>
-            </div>
-          )}
-          <SubmitRow loading={save.loading} label="Simpan profil" />
-        </form>
       </div>
 
       <div className="card p-6">

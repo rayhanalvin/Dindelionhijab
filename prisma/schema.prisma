@@ -610,6 +610,9 @@ model ContentBlock {
   title     String
   body      String    @db.Text
   imageUrl  String    @default("")
+  /// Pilihan layout untuk bagian berpasangan gambar/deskripsi (Bab 9):
+  /// "image-left" | "image-right" | "auto".
+  layout    String    @default("auto")
   status    String    @default("DRAFT")
   publishAt DateTime?
   updatedAt DateTime  @updatedAt

@@ -30,7 +30,7 @@ export default async function AdminFinancePage() {
         <ul>
           <li><strong>Modal Usaha</strong> adalah dana awal pemilik, terpisah dari <strong>Modal Persediaan</strong> di menu Products agar tidak tercatat ganda.</li>
           <li>Pemasukan dari pesanan yang sudah lunas dicatat otomatis; pembayaran yang belum berhasil tidak dihitung.</li>
-          <li>Gunakan submenu di sidebar (HPP, Pricing, Laba Rugi, Cash Flow, BEP, Laporan) untuk analisis lanjutan.</li>
+          <li>Kelola pemasukan, pengeluaran, dan kalkulator di <strong>Kelola Keuangan</strong>; analisis dan laporan di <strong>Laporan & Evaluasi</strong>.</li>
         </ul>
       </Guide>
 
@@ -56,20 +56,20 @@ export default async function AdminFinancePage() {
           { href: "/admin/finance/pembayaran", label: "Transaksi Pembayaran" },
           { href: "/admin/finance/hpp", label: "HPP Calculator" },
           { href: "/admin/finance/pricing", label: "Pricing Calculator" },
+          { href: "/admin/finance/breakeven", label: "Break Even Point" },
           { href: "/admin/finance/laba-rugi", label: "Laba Rugi" },
           { href: "/admin/finance/cash-flow", label: "Cash Flow" },
-          { href: "/admin/finance/breakeven", label: "Break Even Point" },
           { href: "/admin/finance/alokasi", label: "Profit Allocation" },
-          { href: "/admin/finance/laporan/penjualan", label: "Laporan Penjualan" },
-          { href: "/admin/finance/laporan/persediaan", label: "Laporan Persediaan" },
-          { href: "/admin/finance/laporan/pelanggan", label: "Laporan Pelanggan" },
-          { href: "/admin/finance/laporan/marketing", label: "Laporan Marketing" },
-          { href: "/admin/finance/laporan/kpi", label: "Laporan KPI" },
         ].map((l) => (
           <Link key={l.href} href={l.href} className="card p-4 text-sm transition-colors hover:border-plum-600">
             {l.label}
           </Link>
         ))}
+      </div>
+
+      <div className="mt-4 flex flex-wrap gap-3">
+        <Link href="/admin/finance/kelola" className="btn btn-secondary">Buka Kelola Keuangan</Link>
+        <Link href="/admin/finance/laporan" className="btn btn-secondary">Buka Laporan & Evaluasi</Link>
       </div>
 
       <Card title="Alokasi Laba Bersih per Periode" className="mt-6">

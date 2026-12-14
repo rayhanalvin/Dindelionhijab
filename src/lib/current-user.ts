@@ -6,6 +6,7 @@ export interface CurrentUser {
   username: string | null;
   name: string;
   email: string;
+  whatsapp: string | null;
   image?: string | null;
   role: Role;
   emailVerifiedAt: string | null;
@@ -20,6 +21,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     username: session.user.username ?? null,
     name: session.user.name ?? "",
     email: session.user.email ?? "",
+    whatsapp: session.user.whatsapp ?? null,
     image: session.user.image,
     role: session.user.role,
     emailVerifiedAt: session.user.emailVerifiedAt ?? null,

@@ -7,6 +7,7 @@ declare module "next-auth" {
       id: string;
       role: Role;
       username: string | null;
+      whatsapp: string | null;
       emailVerifiedAt: string | null;
     } & DefaultSession["user"];
   }
@@ -14,6 +15,7 @@ declare module "next-auth" {
   interface User {
     role?: Role;
     username?: string | null;
+    whatsapp?: string | null;
     emailVerifiedAt?: string | null;
   }
 }
@@ -23,6 +25,7 @@ declare module "next-auth/jwt" {
     uid?: string;
     role?: Role;
     username?: string | null;
+    whatsapp?: string | null;
     emailVerifiedAt?: string | null;
     avatar?: string | null;
   }

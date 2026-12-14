@@ -53,12 +53,6 @@ export async function PATCH(request: Request) {
     };
 
     if (parsed.username && parsed.username !== user.username) {
-      if (user.usernameLocked) {
-        return NextResponse.json(
-          { ok: false, message: "Periksa kembali isian kamu.", fieldErrors: { username: "Username hanya dapat diubah satu kali." } },
-          { status: 400 },
-        );
-      }
       const taken = await prisma.user.findUnique({ where: { username: parsed.username }, select: { id: true } });
       if (taken && taken.id !== me.id) {
         return NextResponse.json(

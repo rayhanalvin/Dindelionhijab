@@ -4,6 +4,9 @@ import { prisma } from "@/lib/prisma";
 import { registerSchema } from "@/lib/validation";
 import { errorResponse } from "@/lib/api";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { randomToken } from "@/lib/generate";
+import { sendEmail, emailShell } from "@/lib/mail";
+import { appBaseUrl } from "@/lib/site";
 
 /**
  * Daftar akun pelanggan. Setelah data valid, akun langsung aktif dan bisa
@@ -60,6 +63,33 @@ export async function POST(request: Request) {
         usernameLocked: true,
       },
     });
+
+    // Kirim tautan verifikasi email setelah pendaftaran berhasil. Akun tetap
+    // dapat langsung dipakai masuk; verifikasi memperkuat keamanan akun
+    // (Bab 6 bagian F). Bila email service belum dikonfigurasi, pengiriman
+    // dilewati dan dicatat di log (tidak ada simulasi keberhasilan).
+    try {
+      const token = randomToken();
+      await prisma.verificationToken.create({
+        data: {
+          identifier: data.email,
+          token,
+          expires: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        },
+      });
+      await sendEmail({
+        to: data.email,
+        subject: "Verifikasi email Dindelion Hijab",
+        html: emailShell(
+          "Verifikasi Email",
+          "Klik tombol di bawah untuk mengaktifkan verifikasi akunmu. Tautan berlaku 24 jam.",
+          "Verifikasi Email",
+          `${appBaseUrl()}/verifikasi-email?token=${token}`,
+        ),
+      });
+    } catch (mailError) {
+      console.error("[register] gagal menyiapkan email verifikasi", mailError);
+    }
 
     return NextResponse.json({ ok: true, username: data.username });
   } catch (error) {

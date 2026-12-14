@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ExploreShell } from "@/components/layout/explore-sidebar";
 import { MediaFrame } from "@/components/ui/photo-placeholder";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
-import { loadContent } from "@/lib/data";
+import { loadContent, listProducts } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 
@@ -14,14 +14,9 @@ export const metadata: Metadata = {
 };
 
 export default async function StyleGuidePage() {
-  const content = await loadContent();
+  const [content, products] = await Promise.all([loadContent(), listProducts()]);
   const inspiration = parseInspiration(content.styleInspiration);
-
-  const shopLook = [
-    { slug: "pashmina-viscose-modal-dusty-rose-uji", label: "Pashmina Viscose Modal (uji)" },
-    { slug: "pashmina-viscose-modal-mocha-latte-uji", label: "Pashmina Viscose Modal Mocha (uji)" },
-    { slug: "hijab-instan-dusty-rose-uji", label: "Hijab Instan Dusty Rose (uji)" },
-  ];
+  const shopLook = products.slice(0, 4).map((p) => ({ slug: p.slug, label: p.name }));
 
   return (
     <ExploreShell>

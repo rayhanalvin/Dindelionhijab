@@ -19,6 +19,7 @@ export interface AppSessionUser {
   username: string | null;
   name: string;
   email: string;
+  whatsapp: string | null;
   image?: string | null;
   role: Role;
   emailVerifiedAt: string | null;
@@ -51,6 +52,7 @@ export function useSession(): {
         username: data.user.username ?? null,
         name: data.user.name ?? "",
         email: data.user.email ?? "",
+        whatsapp: data.user.whatsapp ?? null,
         image: data.user.image,
         role: data.user.role,
         emailVerifiedAt: data.user.emailVerifiedAt ?? null,
