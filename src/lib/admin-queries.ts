@@ -12,11 +12,11 @@ import type {
 
 export async function adminDashboard() {
   const [orders, variants, customers, expenses, capitals] = await Promise.all([
-    prisma.order.findMany({ include: { items: true } }),
+    prisma.order.findMany({ where: { isDemo: false }, include: { items: true } }),
     prisma.variant.findMany(),
-    prisma.user.findMany({ where: { role: "PELANGGAN" } }),
-    prisma.expense.findMany(),
-    prisma.capital.findMany(),
+    prisma.user.findMany({ where: { role: "PELANGGAN", isDemo: false } }),
+    prisma.expense.findMany({ where: { isDemo: false } }),
+    prisma.capital.findMany({ where: { isDemo: false } }),
   ]);
 
   const omzetOrders = orders.filter(
@@ -245,6 +245,7 @@ export async function adminCustomers(): Promise<CustomerView[]> {
       segment: segmentOf(totalSpend, completedCount),
       reviewCount: u.reviews.length,
       ticketCount: 0,
+      isDemo: u.isDemo,
       createdAt: u.createdAt.toISOString(),
     };
   });
@@ -255,7 +256,9 @@ export async function adminFinance() {
     prisma.expense.findMany({ orderBy: { date: "desc" } }),
     prisma.capital.findMany({ orderBy: { date: "desc" } }),
     prisma.profitAllocation.findMany({ orderBy: { periodMonth: "desc" } }),
-    prisma.order.findMany({ where: { status: { notIn: ["PENDING_PAYMENT", "CANCELLED"] } } }),
+    prisma.order.findMany({
+      where: { status: { notIn: ["PENDING_PAYMENT", "CANCELLED"] } },
+    }),
   ]);
 
   const entries: FinanceEntry[] = [
@@ -266,6 +269,7 @@ export async function adminFinance() {
       amount: c.amount,
       note: c.note ?? undefined,
       kind: "modal" as const,
+      isDemo: c.isDemo,
     })),
     ...paidOrders.map((o) => ({
       id: `ord-${o.id}`,
@@ -274,6 +278,7 @@ export async function adminFinance() {
       amount: o.total,
       note: o.orderNumber,
       kind: "pemasukan" as const,
+      isDemo: o.isDemo,
     })),
     ...expenses.map((e) => ({
       id: e.id,
@@ -282,6 +287,7 @@ export async function adminFinance() {
       amount: e.amount,
       note: e.note ?? undefined,
       kind: "pengeluaran" as const,
+      isDemo: e.isDemo,
     })),
   ].sort((a, b) => (a.date < b.date ? 1 : -1));
 

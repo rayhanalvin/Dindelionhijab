@@ -109,6 +109,8 @@ model User {
   failedLogin   Int       @default(0)
   lockedUntil   DateTime?
   usernameLocked Boolean  @default(false)
+  /// Penanda akun contoh/simulasi agar dapat dibedakan dari pelanggan aktual (Bab 9).
+  isDemo        Boolean   @default(false)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   accounts      Account[]
@@ -206,6 +208,8 @@ model Product {
   promoPrice       Int?
   isFeatured       Boolean       @default(false)
   status           ProductStatus @default(DRAFT)
+  /// Penanda data contoh/simulasi agar dapat dibedakan dari produk aktual (Bab 9).
+  isDemo           Boolean       @default(false)
   seoTitle         String?
   seoDescription   String?
   categoryId       String?
@@ -314,6 +318,8 @@ model Order {
   courierService String?
   note           String?
   voucherCode    String?
+  /// Penanda data contoh/simulasi agar tidak dihitung di laporan keuangan aktual (Bab 9).
+  isDemo         Boolean     @default(false)
   paymentDueAt   DateTime?
   paidAt         DateTime?
   shippedAt      DateTime?
@@ -548,6 +554,8 @@ model Expense {
   category  String
   amount    Int
   note      String?
+  /// Penanda data contoh/simulasi agar tidak dihitung di laporan keuangan aktual (Bab 9).
+  isDemo    Boolean  @default(false)
   batchId   String?  @unique
   createdAt DateTime @default(now())
 }
@@ -557,6 +565,8 @@ model Capital {
   date   DateTime
   amount Int
   note   String?
+  /// Penanda data contoh/simulasi agar tidak dihitung di laporan keuangan aktual (Bab 9).
+  isDemo Boolean  @default(false)
 }
 
 model ProfitAllocation {

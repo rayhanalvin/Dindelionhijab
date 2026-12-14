@@ -15,7 +15,10 @@ export default async function AdminMarketingPage() {
     adminWaitlist(),
     adminOrders(),
   ]);
-  const omzet = orders.reduce((s, o) => s + o.total, 0);
+  // Data contoh tidak dihitung pada analytics omzet aktual (Bab 9).
+  const realOrders = orders.filter((o) => !o.isDemo && o.status !== "CANCELLED" && o.status !== "PENDING_PAYMENT");
+  const omzet = realOrders.reduce((s, o) => s + o.total, 0);
+  const demoOrders = orders.filter((o) => o.isDemo).length;
 
   return (
     <div>
@@ -56,8 +59,8 @@ export default async function AdminMarketingPage() {
 
         <Card title="Analytics dari Data Pesanan">
           <div className="grid gap-4 sm:grid-cols-3">
-            <KpiCard label="Omzet Semua Kanal" value={formatRupiah(omzet)} />
-            <KpiCard label="Jumlah Pesanan" value={String(orders.length)} />
+            <KpiCard label="Omzet Semua Kanal" value={formatRupiah(omzet)} hint={demoOrders > 0 ? `${demoOrders} pesanan contoh tidak dihitung` : undefined} />
+            <KpiCard label="Jumlah Pesanan" value={String(realOrders.length)} />
             <KpiCard label="Voucher Dipakai" value={String(vouchers.reduce((s, v) => s + v.usedCount, 0))} />
           </div>
           <p className="mt-4 text-xs text-cocoa-500">

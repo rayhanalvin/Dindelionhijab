@@ -84,6 +84,20 @@ function normalizeAuthUrlEnv() {
 normalizeAuthUrlEnv();
 
 /**
+ * Ubah nilai User.image menjadi penanda avatar yang ramping untuk sesi.
+ * Bila foto tersimpan sebagai data URL (di database), sesi hanya menyimpan URL
+ * endpoint penyaji foto agar cookie JWT tetap kecil. URL biasa (Vercel Blob)
+ * dipakai apa adanya (Bab 8).
+ */
+function avatarPointer(image: string | null, userId: string | null | undefined): string | null {
+  if (!image) return null;
+  if (image.startsWith("data:")) {
+    return userId ? `/api/avatar/${userId}` : null;
+  }
+  return image;
+}
+
+/**
  * Periksa kelengkapan konfigurasi Google OAuth. Bila Client ID/Secret kosong
  * atau jelas salah bentuk (mis. bukan berakhiran .apps.googleusercontent.com),
  * tulis peringatan jelas di log server agar akar error "invalid_client"
@@ -211,7 +225,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.username = (user as { username?: string | null }).username ?? null;
         token.whatsapp = (user as { whatsapp?: string | null }).whatsapp ?? null;
         token.emailVerifiedAt = (user as { emailVerifiedAt?: string | null }).emailVerifiedAt ?? null;
-        token.avatar = (user as { image?: string | null }).image ?? null;
+        token.avatar = avatarPointer((user as { image?: string | null }).image ?? null, user.id ?? token.sub);
         token.uid = user.id ?? token.sub;
       }
       // Sinkronkan data dasar dari database saat sesi baru dibuat atau saat
@@ -227,7 +241,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           token.username = dbUser.username;
           token.whatsapp = dbUser.whatsapp;
           token.emailVerifiedAt = dbUser.emailVerified ? dbUser.emailVerified.toISOString() : null;
-          token.avatar = dbUser.image;
+          token.avatar = avatarPointer(dbUser.image, String(token.uid));
         }
       }
       return token;

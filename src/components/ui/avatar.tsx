@@ -24,6 +24,21 @@ export function Avatar({
 
   const style = { width: size, height: size };
 
+  if (src && src.startsWith("data:")) {
+    // Data URL dari database: render langsung tanpa optimizer gambar.
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={src}
+        alt={`Foto profil ${username ?? name ?? "pengguna"}`}
+        width={size}
+        height={size}
+        style={style}
+        className={`shrink-0 rounded-full object-cover ${className ?? ""}`}
+      />
+    );
+  }
+
   if (src) {
     return (
       <Image

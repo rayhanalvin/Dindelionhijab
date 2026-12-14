@@ -49,6 +49,43 @@ export async function POST(request: Request) {
   }
 }
 
+/** Edit catatan modal atau pengeluaran (Bab 6 bagian AC). */
+export async function PATCH(request: Request) {
+  try {
+    const admin = await requireAdmin();
+    const body = (await request.json()) as Record<string, unknown> & { id?: string };
+    const { id } = body;
+    if (!id) return NextResponse.json({ ok: false, message: "id wajib ada." }, { status: 400 });
+    const data = financeEntrySchema.parse(body);
+
+    if (data.kind === "modal") {
+      const existing = await prisma.capital.findUnique({ where: { id } });
+      if (!existing) return NextResponse.json({ ok: false, message: "Catatan tidak ditemukan." }, { status: 404 });
+      await prisma.capital.update({
+        where: { id },
+        data: { date: data.date, amount: data.amount, note: data.note ?? null },
+      });
+    } else if (data.kind === "pengeluaran") {
+      const existing = await prisma.expense.findUnique({ where: { id } });
+      if (!existing) return NextResponse.json({ ok: false, message: "Catatan tidak ditemukan." }, { status: 404 });
+      await prisma.expense.update({
+        where: { id },
+        data: { date: data.date, category: data.category, amount: data.amount, note: data.note ?? null },
+      });
+    } else {
+      return NextResponse.json({ ok: false, message: "Pemasukan dicatat otomatis dari pesanan lunas." }, { status: 400 });
+    }
+
+    await prisma.auditLog.create({
+      data: { actorId: admin.id, action: "FINANCE_UPDATE", entity: data.kind, entityId: id, after: { amount: data.amount } },
+    });
+    return ok({});
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
+
+/** Hapus catatan modal atau pengeluaran (Bab 6 bagian AC). */
 export async function DELETE(request: Request) {
   try {
     const admin = await requireAdmin();
@@ -56,9 +93,17 @@ export async function DELETE(request: Request) {
     if (!kind || !id) {
       return NextResponse.json({ ok: false, message: "kind dan id wajib ada." }, { status: 400 });
     }
-    if (kind === "modal") await prisma.capital.delete({ where: { id } });
-    else if (kind === "pengeluaran") await prisma.expense.delete({ where: { id } });
-    else return NextResponse.json({ ok: false, message: "Jenis tidak dikenal." }, { status: 400 });
+    if (kind === "modal") {
+      const existing = await prisma.capital.findUnique({ where: { id } });
+      if (!existing) return NextResponse.json({ ok: false, message: "Catatan tidak ditemukan." }, { status: 404 });
+      await prisma.capital.delete({ where: { id } });
+    } else if (kind === "pengeluaran") {
+      const existing = await prisma.expense.findUnique({ where: { id } });
+      if (!existing) return NextResponse.json({ ok: false, message: "Catatan tidak ditemukan." }, { status: 404 });
+      await prisma.expense.delete({ where: { id } });
+    } else {
+      return NextResponse.json({ ok: false, message: "Jenis tidak dikenal." }, { status: 400 });
+    }
 
     await prisma.auditLog.create({
       data: { actorId: admin.id, action: "FINANCE_DELETE", entity: kind, entityId: id },

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { PageHeader, Card, DataTable, EmptyRow } from "@/components/admin/admin-ui";
 import { Guide } from "@/components/admin/guide";
 import { Tabs } from "@/components/ui/tabs";
-import { StatusBadge } from "@/components/ui/badges";
+import { StatusBadge, DemoBadge } from "@/components/ui/badges";
 import { ProductActions } from "@/components/admin/product-actions";
 import { ProductDialog } from "@/components/admin/product-form";
 import { TaxonomyManager } from "@/components/admin/taxonomy-manager";
@@ -43,18 +43,28 @@ export default async function AdminProductsPage() {
                   <td className="px-3 py-3">
                     <div className="relative h-12 w-12 overflow-hidden rounded-[8px] border border-plum-100 bg-cream-200">
                       {photo ? (
-                        <Image
-                          src={photo}
-                          alt={`Foto produk ${product.name}`}
-                          fill
-                          sizes="48px"
-                          className="object-cover"
-                        />
+                        photo.startsWith("data:") ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={photo} alt={`Foto produk ${product.name}`} className="h-full w-full object-cover" />
+                        ) : (
+                          <Image
+                            src={photo}
+                            alt={`Foto produk ${product.name}`}
+                            fill
+                            sizes="48px"
+                            className="object-cover"
+                          />
+                        )
                       ) : null}
                     </div>
                   </td>
                   <td className="px-3 py-3 font-mono text-xs">{product.code}</td>
-                  <td className="px-3 py-3">{product.name}</td>
+                  <td className="px-3 py-3">
+                    <span className="inline-flex items-center gap-2">
+                      {product.name}
+                      {product.isDemo ? <DemoBadge /> : null}
+                    </span>
+                  </td>
                   <td className="px-3 py-3">{formatRupiah(product.promoPrice ?? product.basePrice)}</td>
                   <td className="px-3 py-3 text-xs text-cocoa-500">
                     {product.variants.map((v) => v.sku).join(", ") || "-"}

@@ -57,13 +57,18 @@ export function MediaFrame({
         : "aspect-square";
   return (
     <div className={`relative ${ratioClass} w-full overflow-hidden rounded-[12px] ${className}`}>
-      <Image
-        src={url}
-        alt={alt}
-        fill
-        sizes="(max-width: 768px) 100vw, 33vw"
-        className="object-cover"
-      />
+      {url.startsWith("data:") ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={url} alt={alt} className="h-full w-full object-cover" />
+      ) : (
+        <Image
+          src={url}
+          alt={alt}
+          fill
+          sizes="(max-width: 768px) 100vw, 33vw"
+          className="object-cover"
+        />
+      )}
     </div>
   );
 }

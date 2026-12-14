@@ -1,6 +1,6 @@
 import { PageHeader, Card, DataTable, EmptyRow, KpiCard } from "@/components/admin/admin-ui";
 import { Guide } from "@/components/admin/guide";
-import { StatusBadge } from "@/components/ui/badges";
+import { StatusBadge, DemoBadge } from "@/components/ui/badges";
 import { adminCustomers } from "@/lib/admin-queries";
 import { formatDateShort, formatRupiah } from "@/lib/format";
 
@@ -10,7 +10,10 @@ const segmentTone = { VIP: "brand", Repeat: "success", Baru: "neutral" } as cons
 
 export default async function AdminCustomersPage() {
   const customers = await adminCustomers();
-  const vipCount = customers.filter((c) => c.segment === "VIP").length;
+  // Data contoh dipisahkan agar statistik pelanggan aktual tetap akurat (Bab 9).
+  const real = customers.filter((c) => !c.isDemo);
+  const vipCount = real.filter((c) => c.segment === "VIP").length;
+  const demoCount = customers.length - real.length;
 
   return (
     <div>
@@ -27,9 +30,9 @@ export default async function AdminCustomersPage() {
       </Guide>
 
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
-        <KpiCard label="Total Pelanggan" value={String(customers.length)} />
+        <KpiCard label="Total Pelanggan Aktual" value={String(real.length)} hint={demoCount > 0 ? `Belum termasuk ${demoCount} akun contoh` : undefined} />
         <KpiCard label="Pelanggan VIP" value={String(vipCount)} hint="Total belanja minimal Rp 2.000.000" />
-        <KpiCard label="Pelanggan Repeat" value={String(customers.filter((c) => c.completedOrders >= 2).length)} hint="2 pesanan Completed atau lebih" />
+        <KpiCard label="Pelanggan Repeat" value={String(real.filter((c) => c.completedOrders >= 2).length)} hint="2 pesanan Completed atau lebih" />
       </div>
 
       <Card>
@@ -39,7 +42,12 @@ export default async function AdminCustomersPage() {
           ) : (
             customers.map((c) => (
               <tr key={c.id}>
-                <td className="px-3 py-3">{c.name}</td>
+                <td className="px-3 py-3">
+                  <span className="inline-flex items-center gap-2">
+                    {c.name}
+                    {c.isDemo ? <DemoBadge /> : null}
+                  </span>
+                </td>
                 <td className="px-3 py-3 font-mono text-xs">{c.username}</td>
                 <td className="px-3 py-3 text-xs text-cocoa-500">{c.email}</td>
                 <td className="px-3 py-3">{formatRupiah(c.totalSpend)}</td>

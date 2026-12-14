@@ -50,3 +50,18 @@ export function StatusBadge({
     </span>
   );
 }
+
+/**
+ * Penanda data contoh/simulasi. Dipakai agar admin dapat membedakan data uji
+ * dari data bisnis aktual. Data bertanda ini tidak dihitung di laporan keuangan.
+ */
+export function DemoBadge({ className = "" }: { className?: string }) {
+  return (
+    <span
+      title="Data contoh untuk latihan. Tidak dihitung di laporan keuangan aktual."
+      className={`inline-flex items-center gap-1 rounded-full border border-[#c08a2e]/40 bg-[#c08a2e]/10 px-2 py-0.5 text-[10px] font-medium tracking-wide text-[#8a621f] uppercase ${className}`}
+    >
+      Contoh
+    </span>
+  );
+}

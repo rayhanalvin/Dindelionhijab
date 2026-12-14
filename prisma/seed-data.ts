@@ -517,7 +517,12 @@ async function main() {
   const capitalExists = await prisma.capital.findFirst();
   if (!capitalExists) {
     await prisma.capital.create({
-      data: { date: new Date("2026-11-01T00:00:00.000Z"), amount: 25000000, note: "Setoran modal (uji)" },
+      data: {
+        date: new Date("2026-11-01T00:00:00.000Z"),
+        amount: 25000000,
+        note: "Setoran modal (uji)",
+        isDemo: true,
+      },
     });
   }
 

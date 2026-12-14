@@ -61,13 +61,22 @@ export function ProductDetail({
         <div className="overflow-hidden rounded-[12px]">
           {currentMedia && !isVideo ? (
             currentMedia.url ? (
-              <Image
-                src={currentMedia.url}
-                alt={currentMedia.altText}
-                width={900}
-                height={1125}
-                className="aspect-[4/5] w-full object-cover"
-              />
+              currentMedia.url.startsWith("data:") ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={currentMedia.url}
+                  alt={currentMedia.altText}
+                  className="aspect-[4/5] w-full object-cover"
+                />
+              ) : (
+                <Image
+                  src={currentMedia.url}
+                  alt={currentMedia.altText}
+                  width={900}
+                  height={1125}
+                  className="aspect-[4/5] w-full object-cover"
+                />
+              )
             ) : (
               <MediaFrame
                 url=""
@@ -102,13 +111,18 @@ export function ProductDetail({
                   <Play aria-hidden="true" size={18} />
                 </span>
               ) : m.url ? (
-                <Image
-                  src={m.url}
-                  alt={m.altText}
-                  width={80}
-                  height={100}
-                  className="h-20 w-16 rounded-[10px] object-cover"
-                />
+                m.url.startsWith("data:") ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={m.url} alt={m.altText} className="h-20 w-16 rounded-[10px] object-cover" />
+                ) : (
+                  <Image
+                    src={m.url}
+                    alt={m.altText}
+                    width={80}
+                    height={100}
+                    className="h-20 w-16 rounded-[10px] object-cover"
+                  />
+                )
               ) : (
                 <span className="flex h-20 w-16 items-center justify-center rounded-[10px] bg-rose-blush text-[9px] text-plum-700">
                   Foto

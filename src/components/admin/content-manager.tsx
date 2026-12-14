@@ -7,6 +7,7 @@ import { Card } from "@/components/admin/admin-ui";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/auth/auth-form";
 import { showToast } from "@/components/ui/toast";
+import { compressImageToDataUrl } from "@/lib/image-upload";
 
 export interface ContentRow {
   id: string;
@@ -51,17 +52,26 @@ export function ContentManager({ blocks }: { blocks: ContentRow[] }) {
 
   async function uploadImage(file: File) {
     setUploading(true);
-    const fd = new FormData();
-    fd.append("file", file);
-    const res = await fetch("/api/admin/upload", { method: "POST", body: fd });
-    const data = (await res.json()) as { ok: boolean; url?: string; message?: string };
-    setUploading(false);
-    if (!data.ok || !data.url) {
-      showToast(data.message ?? "Gagal mengunggah gambar.", "error");
-      return;
+    try {
+      const { dataUrl } = await compressImageToDataUrl(file, { maxSize: 1280, quality: 0.82 });
+      const res = await fetch("/api/admin/upload", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dataUrl }),
+      });
+      const data = (await res.json()) as { ok: boolean; url?: string; message?: string };
+      if (!data.ok || !data.url) {
+        showToast(data.message ?? "Gagal mengunggah gambar.", "error");
+        return;
+      }
+      setForm((f) => ({ ...f, imageUrl: data.url as string }));
+      showToast("Gambar terunggah.");
+    } catch {
+      showToast("Gagal memproses gambar. Coba gambar lain.", "error");
+    } finally {
+      setUploading(false);
+      if (fileRef.current) fileRef.current.value = "";
     }
-    setForm((f) => ({ ...f, imageUrl: data.url as string }));
-    showToast("Gambar terunggah.");
   }
 
   async function save() {

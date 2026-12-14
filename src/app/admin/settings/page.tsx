@@ -2,7 +2,6 @@ import { PageHeader, Card } from "@/components/admin/admin-ui";
 import { StatusBadge } from "@/components/ui/badges";
 import { SettingsForm } from "@/components/admin/settings-form";
 import { PaymentMethodsManager } from "@/components/admin/payment-methods-manager";
-import { AvatarUploader } from "@/components/account/avatar-uploader";
 import { adminAuditLogs } from "@/lib/admin-queries";
 import { loadPickupSetting, loadShippingSetting, loadStoreSetting } from "@/lib/data";
 import { prisma } from "@/lib/prisma";
@@ -27,13 +26,6 @@ export default async function AdminSettingsPage() {
       />
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card title="Foto Profil Admin">
-          <p className="mb-4 text-sm text-cocoa-600">
-            Foto ini tampil di samping namamu pada sidebar dan topbar admin.
-          </p>
-          <AvatarUploader />
-        </Card>
-
         <SettingsForm
           store={
             store ?? {

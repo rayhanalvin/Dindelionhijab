@@ -247,6 +247,7 @@ export interface OrderView {
   resiStatus?: string;
   trackingStatus?: string;
   resiHistory?: TrackingStep[];
+  isDemo?: boolean;
   createdAt: string;
   paymentDueAt?: string;
   paidAt?: string;
@@ -320,6 +321,7 @@ export interface CustomerView {
   segment: "VIP" | "Repeat" | "Baru";
   reviewCount: number;
   ticketCount: number;
+  isDemo?: boolean;
   createdAt: string;
 }
 
@@ -392,6 +394,7 @@ export interface FinanceEntry {
   amount: number;
   note?: string;
   kind: "pemasukan" | "pengeluaran" | "modal";
+  isDemo?: boolean;
 }
 
 export interface ProfitAllocationView {

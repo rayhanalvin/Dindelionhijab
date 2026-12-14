@@ -6,6 +6,19 @@ import { Plus } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/auth/auth-form";
 import { showToast } from "@/components/ui/toast";
+import { formatRupiah } from "@/lib/format";
+
+/** Format angka menjadi teks ribuan Indonesia. */
+function formatThousands(value: string): string {
+  const digits = value.replace(/[^\d]/g, "");
+  if (!digits) return "";
+  return new Intl.NumberFormat("id-ID").format(Number(digits));
+}
+
+function parseThousands(value: string): number {
+  const digits = value.replace(/[^\d]/g, "");
+  return digits ? Number(digits) : 0;
+}
 
 export function FinanceEntryForm() {
   const router = useRouter();
@@ -20,8 +33,9 @@ export function FinanceEntryForm() {
   });
 
   async function save() {
-    if (!form.date || !form.category.trim() || !form.amount) {
-      showToast("Tanggal, kategori, dan jumlah wajib diisi.", "error");
+    const amount = parseThousands(form.amount);
+    if (!form.date || !form.category.trim() || amount <= 0) {
+      showToast("Tanggal, kategori, dan jumlah wajib diisi dengan benar.", "error");
       return;
     }
     setBusy(true);
@@ -32,7 +46,7 @@ export function FinanceEntryForm() {
         kind: form.kind,
         date: form.date,
         category: form.category,
-        amount: Number(form.amount),
+        amount,
         note: form.note || undefined,
       }),
     });
@@ -58,6 +72,7 @@ export function FinanceEntryForm() {
         open={open}
         onClose={() => setOpen(false)}
         title="Catat Kas"
+        size="lg"
         footer={
           <>
             <button type="button" onClick={() => setOpen(false)} className="btn btn-ghost">Batal</button>
@@ -74,12 +89,30 @@ export function FinanceEntryForm() {
             </select>
           </div>
           <Field id="fd" label="Tanggal" type="date" value={form.date} onChange={(v) => setForm({ ...form, date: v })} required />
-          <Field id="fc" label="Kategori" value={form.category} onChange={(v) => setForm({ ...form, category: v })} hint="Contoh Bahan Baku, Packing, Listrik." required />
-          <Field id="fa" label="Jumlah" value={form.amount} onChange={(v) => setForm({ ...form, amount: v })} hint="Angka rupiah tanpa titik." required />
-          <Field id="fn" label="Catatan" value={form.note} onChange={(v) => setForm({ ...form, note: v })} />
+          <Field id="fc" label="Kategori" value={form.category} onChange={(v) => setForm({ ...form, category: v })} hint="Contoh: Bahan Baku, Packing, Listrik, Modal awal." required />
+          <div>
+            <label htmlFor="fa" className="label">
+              Jumlah (Rupiah) <span className="text-[#a83b3b]">*</span>
+            </label>
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-cocoa-500">Rp</span>
+              <input
+                id="fa"
+                inputMode="numeric"
+                value={form.amount}
+                onChange={(e) => setForm({ ...form, amount: formatThousands(e.target.value) })}
+                placeholder="0"
+                className="field"
+              />
+            </div>
+            <p className="mt-1 text-xs text-cocoa-500">
+              Hanya angka. Tersimpan sebagai {formatRupiah(parseThousands(form.amount))}.
+            </p>
+          </div>
+          <Field id="fn" label="Catatan (opsional)" value={form.note} onChange={(v) => setForm({ ...form, note: v })} />
           <p className="text-xs text-cocoa-500">
-            Catatan pengeluaran untuk batch yang sama ditolak sebagai duplikat.
-            Pemasukan dari pesanan Paid dicatat otomatis.
+            Pemasukan dari pesanan lunas dicatat otomatis. Pengeluaran batch yang
+            sama ditolak sebagai duplikat.
           </p>
         </div>
       </Dialog>

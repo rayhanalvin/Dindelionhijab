@@ -4,12 +4,14 @@ import { useRef, useState } from "react";
 import { Upload, Trash2 } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { showToast } from "@/components/ui/toast";
+import { compressImageToDataUrl } from "@/lib/image-upload";
 import { useSession } from "@/lib/session";
 
 /**
  * Pengelola foto profil: unggah, ganti, dan hapus (Bab 6 bagian S).
- * Dipakai pada pengaturan akun pelanggan dan admin. Setelah berhasil, sesi
- * disegarkan agar foto langsung tampil pada navbar dan sidebar.
+ * Dipakai pada pengaturan akun pelanggan dan admin. Gambar dikompres di klien
+ * lalu disimpan ke kolom User.image agar tetap tersimpan di Vercel. Setelah
+ * berhasil, sesi disegarkan agar foto langsung tampil pada navbar dan sidebar.
  */
 export function AvatarUploader() {
   const { user, update } = useSession();
@@ -19,18 +21,27 @@ export function AvatarUploader() {
 
   async function upload(file: File) {
     setBusy(true);
-    const form = new FormData();
-    form.append("file", file);
-    const res = await fetch("/api/account/avatar", { method: "POST", body: form });
-    const data = (await res.json()) as { ok: boolean; url?: string; message?: string };
-    setBusy(false);
-    if (!data.ok || !data.url) {
-      showToast(data.message ?? "Gagal mengunggah foto.", "error");
-      return;
+    try {
+      const { dataUrl } = await compressImageToDataUrl(file, { maxSize: 512, quality: 0.85 });
+      const res = await fetch("/api/account/avatar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dataUrl }),
+      });
+      const data = (await res.json()) as { ok: boolean; url?: string; message?: string };
+      if (!data.ok || !data.url) {
+        showToast(data.message ?? "Gagal mengunggah foto.", "error");
+        return;
+      }
+      setPreview(data.url);
+      await update();
+      showToast("Foto profil diperbarui.");
+    } catch {
+      showToast("Gagal memproses gambar. Coba gambar lain.", "error");
+    } finally {
+      setBusy(false);
+      if (fileRef.current) fileRef.current.value = "";
     }
-    setPreview(data.url);
-    await update();
-    showToast("Foto profil diperbarui.");
   }
 
   async function remove() {

@@ -7,6 +7,7 @@ import { ImagePlus, Loader2, Plus, Trash2 } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/auth/auth-form";
 import { showToast } from "@/components/ui/toast";
+import { compressImageToDataUrl } from "@/lib/image-upload";
 import { cn } from "@/lib/cn";
 
 export interface VariantFormRow {
@@ -422,17 +423,25 @@ function VariantImage({
       return;
     }
     setUploading(true);
-    const body = new FormData();
-    body.append("file", file);
-    const res = await fetch("/api/admin/upload", { method: "POST", body });
-    const data = (await res.json()) as { ok: boolean; url?: string; message?: string };
-    setUploading(false);
-    if (!data.ok || !data.url) {
-      showToast(data.message ?? "Gagal mengunggah foto.", "error");
-      return;
+    try {
+      const { dataUrl } = await compressImageToDataUrl(file, { maxSize: 900, quality: 0.82 });
+      const res = await fetch("/api/admin/upload", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dataUrl }),
+      });
+      const data = (await res.json()) as { ok: boolean; url?: string; message?: string };
+      if (!data.ok || !data.url) {
+        showToast(data.message ?? "Gagal mengunggah foto.", "error");
+        return;
+      }
+      onUploaded(data.url);
+      showToast("Foto diunggah.");
+    } catch {
+      showToast("Gagal memproses gambar. Coba gambar lain.", "error");
+    } finally {
+      setUploading(false);
     }
-    onUploaded(data.url);
-    showToast("Foto diunggah.");
   }
 
   return (
@@ -442,7 +451,12 @@ function VariantImage({
         style={{ backgroundColor: url ? undefined : color }}
       >
         {url ? (
-          <Image src={url} alt={`Foto produk warna ${label}`} fill sizes="80px" className="object-cover" />
+          url.startsWith("data:") ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={url} alt={`Foto produk warna ${label}`} className="h-full w-full object-cover" />
+          ) : (
+            <Image src={url} alt={`Foto produk warna ${label}`} fill sizes="80px" className="object-cover" />
+          )
         ) : (
           <ImagePlus aria-hidden="true" size={20} className="text-cocoa-700/60" />
         )}

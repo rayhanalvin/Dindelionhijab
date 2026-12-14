@@ -26,13 +26,22 @@ export function RunningImage({ images }: { images: RunningImageItem[] }) {
             <li key={`${item.id}-${index}`} className="shrink-0">
               <div className="relative h-40 w-40 overflow-hidden rounded-[12px] border border-plum-100 bg-rose-blush sm:h-52 sm:w-52 md:h-60 md:w-60">
                 {item.imageUrl ? (
-                  <Image
-                    src={item.imageUrl}
-                    alt={item.altText || "Foto Dindelion Hijab"}
-                    fill
-                    sizes="(max-width: 640px) 160px, (max-width: 768px) 208px, 240px"
-                    className="object-cover"
-                  />
+                  item.imageUrl.startsWith("data:") ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={item.imageUrl}
+                      alt={item.altText || "Foto Dindelion Hijab"}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <Image
+                      src={item.imageUrl}
+                      alt={item.altText || "Foto Dindelion Hijab"}
+                      fill
+                      sizes="(max-width: 640px) 160px, (max-width: 768px) 208px, 240px"
+                      className="object-cover"
+                    />
+                  )
                 ) : (
                   <div className="flex h-full w-full items-center justify-center text-xs font-medium tracking-wide text-plum-700 uppercase">
                     Foto belum tersedia

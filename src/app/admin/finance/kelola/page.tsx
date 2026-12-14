@@ -1,8 +1,8 @@
 import { PageHeader, Card, DataTable, EmptyRow, KpiCard } from "@/components/admin/admin-ui";
 import { Guide } from "@/components/admin/guide";
 import { Tabs } from "@/components/ui/tabs";
-import { StatusBadge } from "@/components/ui/badges";
-import { FinanceEntryForm } from "@/components/admin/finance-entry-form";
+import { StatusBadge, DemoBadge } from "@/components/ui/badges";
+import { FinanceLedger } from "@/components/admin/finance-ledger";
 import { HppCalculator, PricingCalculator } from "@/components/admin/finance-calculators";
 import { adminFinance } from "@/lib/admin-queries";
 import { financeSummary } from "@/lib/finance-reports";
@@ -38,8 +38,10 @@ export default async function FinanceManagePage() {
   const modalEntries = entries.filter((e) => e.kind === "modal");
   const income = entries.filter((e) => e.kind === "pemasukan");
   const expenses = entries.filter((e) => e.kind === "pengeluaran");
-  const totalIncome = income.reduce((s, e) => s + e.amount, 0);
-  const totalExpense = expenses.reduce((s, e) => s + e.amount, 0);
+  // Data contoh tidak dihitung pada total agar laporan keuangan tetap aktual (Bab 9).
+  const totalIncome = income.filter((e) => !e.isDemo).reduce((s, e) => s + e.amount, 0);
+  const totalExpense = expenses.filter((e) => !e.isDemo).reduce((s, e) => s + e.amount, 0);
+  const demoCount = entries.filter((e) => e.isDemo).length;
   const settlement = payments.filter((p) => p.status === "SETTLEMENT");
   const totalMasuk = settlement.reduce((s, p) => s + p.grossAmount, 0);
 
@@ -51,73 +53,64 @@ export default async function FinanceManagePage() {
 
   const modalTab = (
     <div>
-      <div className="mb-4 flex justify-end"><FinanceEntryForm /></div>
       <div className="grid gap-4 sm:grid-cols-2">
         <KpiCard label="Total Modal Usaha" value={formatRupiah(summary.modalUsaha)} />
         <KpiCard label="Modal Persediaan (terpisah)" value={formatRupiah(summary.modalPersediaan)} />
       </div>
-      <Card title="Riwayat Modal Usaha" className="mt-6">
-        <DataTable head={["Tanggal", "Kategori", "Jumlah", "Catatan"]}>
-          {modalEntries.length === 0 ? (
-            <EmptyRow colSpan={4} label="Belum ada catatan modal usaha." />
-          ) : (
-            modalEntries.map((e) => (
-              <tr key={e.id}>
-                <td className="px-3 py-3 text-xs text-cocoa-500">{formatDateShort(e.date)}</td>
-                <td className="px-3 py-3">{e.category}</td>
-                <td className="px-3 py-3">{formatRupiah(e.amount)}</td>
-                <td className="px-3 py-3 text-xs text-cocoa-500">{e.note}</td>
-              </tr>
-            ))
-          )}
-        </DataTable>
-      </Card>
+      <div className="mt-6">
+        <FinanceLedger
+          title="Riwayat Modal Usaha"
+          kinds={["modal"]}
+          emptyLabel="Belum ada catatan modal usaha."
+          rows={modalEntries.map((e) => ({ id: e.id, date: e.date, category: e.category, amount: e.amount, note: e.note, kind: "modal" as const, isDemo: e.isDemo }))}
+        />
+      </div>
     </div>
   );
 
   const incomeTab = (
     <div>
-      <div className="mb-4 flex justify-end"><FinanceEntryForm /></div>
       <KpiCard label="Total Pemasukan" value={formatRupiah(totalIncome)} />
-      <Card title="Rincian Pemasukan" className="mt-6">
-        <DataTable head={["Tanggal", "Kategori", "Jumlah", "Catatan"]}>
-          {income.length === 0 ? (
-            <EmptyRow colSpan={4} label="Belum ada pemasukan." />
-          ) : (
-            income.map((e) => (
-              <tr key={e.id}>
-                <td className="px-3 py-3 text-xs text-cocoa-500">{formatDateShort(e.date)}</td>
-                <td className="px-3 py-3">{e.category}</td>
-                <td className="px-3 py-3">{formatRupiah(e.amount)}</td>
-                <td className="px-3 py-3 text-xs text-cocoa-500">{e.note}</td>
-              </tr>
-            ))
-          )}
-        </DataTable>
-      </Card>
+      <div className="mt-6">
+        <Card title="Rincian Pemasukan">
+          <p className="mb-3 text-xs text-cocoa-500">
+            Pemasukan dari pesanan yang sudah lunas dicatat otomatis dan tidak dapat diubah manual.
+          </p>
+          <DataTable head={["Tanggal", "Kategori", "Jumlah", "Catatan"]}>
+            {income.length === 0 ? (
+              <EmptyRow colSpan={4} label="Belum ada pemasukan." />
+            ) : (
+              income.map((e) => (
+                <tr key={e.id}>
+                  <td className="px-3 py-3 text-xs text-cocoa-500">{formatDateShort(e.date)}</td>
+                  <td className="px-3 py-3">
+                    <span className="inline-flex items-center gap-2">
+                      {e.category}
+                      {e.isDemo ? <DemoBadge /> : null}
+                    </span>
+                  </td>
+                  <td className="px-3 py-3">{formatRupiah(e.amount)}</td>
+                  <td className="px-3 py-3 text-xs text-cocoa-500">{e.note}</td>
+                </tr>
+              ))
+            )}
+          </DataTable>
+        </Card>
+      </div>
     </div>
   );
 
   const expenseTab = (
     <div>
-      <div className="mb-4 flex justify-end"><FinanceEntryForm /></div>
       <KpiCard label="Total Pengeluaran" value={formatRupiah(totalExpense)} />
-      <Card title="Rincian Pengeluaran" className="mt-6">
-        <DataTable head={["Tanggal", "Kategori", "Jumlah", "Catatan"]}>
-          {expenses.length === 0 ? (
-            <EmptyRow colSpan={4} label="Belum ada pengeluaran." />
-          ) : (
-            expenses.map((e) => (
-              <tr key={e.id}>
-                <td className="px-3 py-3 text-xs text-cocoa-500">{formatDateShort(e.date)}</td>
-                <td className="px-3 py-3">{e.category}</td>
-                <td className="px-3 py-3">{formatRupiah(e.amount)}</td>
-                <td className="px-3 py-3 text-xs text-cocoa-500">{e.note}</td>
-              </tr>
-            ))
-          )}
-        </DataTable>
-      </Card>
+      <div className="mt-6">
+        <FinanceLedger
+          title="Rincian Pengeluaran"
+          kinds={["pengeluaran"]}
+          emptyLabel="Belum ada pengeluaran."
+          rows={expenses.map((e) => ({ id: e.id, date: e.date, category: e.category, amount: e.amount, note: e.note, kind: "pengeluaran" as const, isDemo: e.isDemo }))}
+        />
+      </div>
     </div>
   );
 
@@ -178,6 +171,12 @@ export default async function FinanceManagePage() {
         title="Kelola Keuangan"
         subtitle="Modal usaha, pemasukan, pengeluaran, pembayaran, dan kalkulator keuangan."
       />
+      {demoCount > 0 ? (
+        <p className="mb-4 rounded-[10px] border border-[#c08a2e]/40 bg-[#c08a2e]/10 px-4 py-3 text-xs text-[#8a621f]">
+          Ada {demoCount} catatan bertanda <DemoBadge /> (data contoh/simulasi). Catatan ini tampil di daftar
+          agar bisa dipelajari, tetapi tidak dihitung pada total pemasukan, pengeluaran, maupun laporan keuangan aktual.
+        </p>
+      ) : null}
       <Guide title="Petunjuk Kelola Keuangan">
         <ul>
           <li>Pemasukan dari pesanan lunas dicatat otomatis; cantumkan pengeluaran operasional secara manual.</li>

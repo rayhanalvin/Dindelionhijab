@@ -25,11 +25,11 @@ export interface FinanceSummary {
 export async function financeSummary(): Promise<FinanceSummary> {
   const [orders, expenses, capitals, purchases, variants] = await Promise.all([
     prisma.order.findMany({
-      where: { status: { notIn: ["PENDING_PAYMENT", "CANCELLED"] } },
+      where: { status: { notIn: ["PENDING_PAYMENT", "CANCELLED"] }, isDemo: false },
       include: { items: true },
     }),
-    prisma.expense.findMany(),
-    prisma.capital.findMany(),
+    prisma.expense.findMany({ where: { isDemo: false } }),
+    prisma.capital.findMany({ where: { isDemo: false } }),
     prisma.inventoryPurchase.findMany(),
     prisma.variant.findMany({ include: { hpp: { orderBy: { recordedAt: "desc" }, take: 1 } } }),
   ]);
@@ -69,11 +69,11 @@ export async function financeSummary(): Promise<FinanceSummary> {
 export async function salesReport() {
   const [orders, variants, customers] = await Promise.all([
     prisma.order.findMany({
-      where: { status: { notIn: ["PENDING_PAYMENT", "CANCELLED"] } },
+      where: { status: { notIn: ["PENDING_PAYMENT", "CANCELLED"] }, isDemo: false },
       include: { items: true },
     }),
     prisma.variant.findMany({ include: { product: { select: { name: true } } } }),
-    prisma.user.findMany({ where: { role: "PELANGGAN" }, include: { orders: true } }),
+    prisma.user.findMany({ where: { role: "PELANGGAN", isDemo: false }, include: { orders: true } }),
   ]);
 
   const byProduct = new Map<string, { qty: number; omzet: number }>();
@@ -107,7 +107,7 @@ export async function salesReport() {
 /** Laporan pelanggan dan marketing ringkas. */
 export async function customerReport() {
   const [customers, vouchers, campaigns, waitlist] = await Promise.all([
-    prisma.user.findMany({ where: { role: "PELANGGAN" }, include: { orders: true } }),
+    prisma.user.findMany({ where: { role: "PELANGGAN", isDemo: false }, include: { orders: true } }),
     prisma.voucher.findMany(),
     prisma.campaign.findMany(),
     prisma.waitlistEntry.count(),

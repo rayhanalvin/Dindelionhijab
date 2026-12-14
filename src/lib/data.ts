@@ -272,6 +272,7 @@ export function toOrderView(order: {
   province: string;
   courier: string | null;
   courierService: string | null;
+  isDemo?: boolean;
   createdAt: Date;
   paymentDueAt: Date | null;
   paidAt: Date | null;
@@ -297,6 +298,7 @@ export function toOrderView(order: {
     courierService: order.courierService ?? undefined,
     resi: order.shipment?.resi ?? undefined,
     trackingStatus: order.shipment?.trackingStatus ?? undefined,
+    isDemo: order.isDemo ?? false,
     createdAt: order.createdAt.toISOString(),
     paymentDueAt: order.paymentDueAt?.toISOString(),
     paidAt: order.paidAt?.toISOString(),

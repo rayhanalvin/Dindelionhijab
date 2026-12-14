@@ -1,6 +1,6 @@
 import { PageHeader, Card, DataTable, EmptyRow } from "@/components/admin/admin-ui";
 import { Guide } from "@/components/admin/guide";
-import { StatusBadge } from "@/components/ui/badges";
+import { StatusBadge, DemoBadge } from "@/components/ui/badges";
 import { OrderActions } from "@/components/admin/order-actions";
 import { adminOrders } from "@/lib/admin-queries";
 import { formatDateShort, formatRupiah } from "@/lib/format";
@@ -34,7 +34,12 @@ export default async function AdminOrdersPage() {
             orders.map((order) => (
               <tr key={order.id}>
                 <td className="px-3 py-3 font-mono text-xs">{order.orderNumber}</td>
-                <td className="px-3 py-3">{order.recipientName}</td>
+                <td className="px-3 py-3">
+                  <span className="inline-flex items-center gap-2">
+                    {order.recipientName}
+                    {order.isDemo ? <DemoBadge /> : null}
+                  </span>
+                </td>
                 <td className="px-3 py-3">
                   {CHANNEL_LABEL[order.channel]}
                   {order.fulfillment === "PICKUP" ? " - Ambil di Toko" : ""}

@@ -7,3 +7,5 @@ out
 next-env.d.ts
 .vercel
 .taste-skill
+# Unggahan lokal bersifat sementara (produksi memakai data URL / Vercel Blob).
+public/uploads

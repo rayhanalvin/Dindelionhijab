@@ -4,7 +4,9 @@ import { useState } from "react";
 import { Save } from "lucide-react";
 import { Card } from "@/components/admin/admin-ui";
 import { Field } from "@/components/auth/auth-form";
+import { AvatarUploader } from "@/components/account/avatar-uploader";
 import { showToast } from "@/components/ui/toast";
+import { useSession } from "@/lib/session";
 
 export interface PickupSetting {
   isActive: boolean;
@@ -22,28 +24,52 @@ export function SettingsForm({
   shipping: Record<string, boolean>;
   pickup: PickupSetting;
 }) {
+  const { user, update } = useSession();
   const [s, setS] = useState(store);
   const [ship, setShip] = useState(shipping);
   const [pick, setPick] = useState(pickup);
   const [notifEmail, setNotifEmail] = useState(store.email);
+  const [adminName, setAdminName] = useState(user?.name ?? "");
+  const [adminUsername, setAdminUsername] = useState(user?.username ?? "");
   const [loading, setLoading] = useState(false);
 
   async function save() {
     setLoading(true);
-    const res = await fetch("/api/admin/settings", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ store: s, shipping: ship, pickup: pick, notifEmail }),
-    });
-    const data = (await res.json()) as { ok: boolean; message?: string };
+    // Simpan pengaturan toko + identitas akun admin sekaligus (Part 2 & 4).
+    const [settingsRes, profileRes] = await Promise.all([
+      fetch("/api/admin/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ store: s, shipping: ship, pickup: pick, notifEmail }),
+      }),
+      fetch("/api/account/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: adminName || undefined,
+          username: adminUsername && adminUsername !== user?.username ? adminUsername : undefined,
+        }),
+      }),
+    ]);
+    const settingsData = (await settingsRes.json()) as { ok: boolean; message?: string };
+    const profileData = (await profileRes.json()) as { ok: boolean; message?: string; fieldErrors?: Record<string, string> };
     setLoading(false);
-    showToast(data.ok ? "Pengaturan disimpan." : (data.message ?? "Gagal menyimpan."), data.ok ? "success" : "error");
+    if (!settingsData.ok) {
+      showToast(settingsData.message ?? "Gagal menyimpan pengaturan.", "error");
+      return;
+    }
+    if (!profileData.ok) {
+      showToast(profileData.message ?? "Pengaturan tersimpan, tetapi profil gagal disimpan.", "error");
+      return;
+    }
+    await update();
+    showToast("Pengaturan dan profil disimpan.");
   }
 
   return (
     <>
       <Card
-        title="Profil Toko"
+        title="Profil Admin & Toko"
         action={
           <button type="button" onClick={save} disabled={loading} className="btn btn-primary">
             <Save aria-hidden="true" size={16} />
@@ -51,14 +77,45 @@ export function SettingsForm({
           </button>
         }
       >
-        <div className="space-y-4">
-          <Field id="snama" label="Nama toko" value={s.name} onChange={(v) => setS({ ...s, name: v })} />
-          <Field id="salamat" label="Alamat" value={s.address} onChange={(v) => setS({ ...s, address: v })} />
-          <Field id="swa" label="Nomor WhatsApp" value={s.whatsapp} onChange={(v) => setS({ ...s, whatsapp: v })} />
-          <Field id="semail" label="Email resmi" value={s.email} onChange={(v) => setS({ ...s, email: v })} />
-          <Field id="sinsta" label="Instagram" value={s.instagram} onChange={(v) => setS({ ...s, instagram: v })} />
-          <Field id="stiktok" label="TikTok" value={s.tiktok} onChange={(v) => setS({ ...s, tiktok: v })} />
-          <Field id="nemail" label="Email notifikasi" value={notifEmail} onChange={setNotifEmail} hint="Untuk pesanan baru dan webhook gagal." />
+        <div className="space-y-5">
+          <div className="rounded-[12px] border border-plum-100 bg-plum-50/40 p-4">
+            <p className="mb-3 text-sm font-medium text-cocoa-800">Foto Profil Admin</p>
+            <AvatarUploader />
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field id="anama" label="Nama akun admin" value={adminName} onChange={setAdminName} hint="Nama yang tampil pada sisi admin." />
+            <Field
+              id="auser"
+              label="Username admin"
+              value={adminUsername}
+              onChange={(v) => setAdminUsername(v.toLowerCase())}
+              hint="Harus unik. Dipakai untuk masuk."
+            />
+          </div>
+
+          <div className="border-t border-plum-100 pt-4">
+            <p className="mb-3 text-sm font-medium text-cocoa-800">Profil Toko</p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field id="snama" label="Nama toko" value={s.name} onChange={(v) => setS({ ...s, name: v })} />
+              <Field id="swa" label="Nomor WhatsApp" value={s.whatsapp} onChange={(v) => setS({ ...s, whatsapp: v })} />
+              <Field id="semail" label="Email resmi" value={s.email} onChange={(v) => setS({ ...s, email: v })} />
+              <Field id="sinsta" label="Instagram" value={s.instagram} onChange={(v) => setS({ ...s, instagram: v })} />
+              <Field id="stiktok" label="TikTok" value={s.tiktok} onChange={(v) => setS({ ...s, tiktok: v })} />
+              <Field id="nemail" label="Email notifikasi" value={notifEmail} onChange={setNotifEmail} hint="Untuk pesanan baru dan webhook gagal." />
+            </div>
+            <div className="mt-4">
+              <label htmlFor="salamat" className="label">Alamat toko</label>
+              <textarea
+                id="salamat"
+                value={s.address}
+                onChange={(e) => setS({ ...s, address: e.target.value })}
+                rows={2}
+                className="field"
+                placeholder="Alamat lengkap toko"
+              />
+            </div>
+          </div>
         </div>
       </Card>
 

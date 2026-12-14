@@ -234,7 +234,7 @@ export const announcementSchema = z.object({
 
 export const financeEntrySchema = z.object({
   date: z.coerce.date(),
-  category: z.string().trim().min(2),
+  category: z.string().trim().min(2).default("Lainnya"),
   amount: z.number().int().min(1),
   note: z.string().trim().max(200).optional(),
   kind: z.enum(["pemasukan", "pengeluaran", "modal"]),
