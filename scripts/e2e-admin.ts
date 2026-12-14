@@ -3,9 +3,11 @@
  * Jalankan: npx tsx scripts/e2e-admin.ts
  * Server harus berjalan di BASE (default http://localhost:4321).
  */
+export {};
+
 const BASE = process.env.E2E_BASE ?? "http://localhost:4321";
-const ADMIN_IDENTIFIER = process.env.E2E_ADMIN_USERNAME;
-const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD;
+const ADMIN_IDENTIFIER = process.env.E2E_ADMIN_USERNAME ?? "";
+const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? "";
 if (!ADMIN_IDENTIFIER || !ADMIN_PASSWORD) {
   console.error("Set E2E_ADMIN_USERNAME dan E2E_ADMIN_PASSWORD sebelum menjalankan uji ini.");
   process.exit(1);

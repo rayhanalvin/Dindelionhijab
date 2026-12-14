@@ -1,6 +1,8 @@
 /**
  * Pastikan produk/koleksi contoh (isDemo, status DRAFT) TIDAK tampil di storefront publik.
  */
+export {};
+
 const BASE = process.env.E2E_BASE ?? "http://localhost:4321";
 
 async function main() {
