@@ -8,12 +8,50 @@ import {
   validateVoucher,
   type ResolvedLine,
 } from "@/lib/business";
+import { loadShippingSetting } from "@/lib/data";
+import { buildShippingOptions, shippingCostOf } from "@/lib/shipping";
 import type { CheckoutInput } from "@/lib/validation";
 
 export interface CheckoutResult {
   orderId: string;
   orderNumber: string;
   total: number;
+}
+
+/** Berat kirim total dari berat produk tiap varian dikali jumlah beli. */
+async function totalWeightGram(items: { variantId: string; qty: number }[]): Promise<number> {
+  if (items.length === 0) return 0;
+  const variants = await prisma.variant.findMany({
+    where: { id: { in: items.map((item) => item.variantId) } },
+    include: { product: { select: { weightGram: true } } },
+  });
+  const weightById = new Map(variants.map((v) => [v.id, v.product.weightGram]));
+  return items.reduce((sum, item) => sum + item.qty * (weightById.get(item.variantId) ?? 0), 0);
+}
+
+/**
+ * Ongkir ditentukan server berdasarkan alamat tujuan, berat produk, dan
+ * layanan ekspedisi yang diaktifkan admin. Nilai ongkir dari klien TIDAK
+ * dipakai agar tidak dapat dipalsukan (Bab 6 bagian O, Bab 8).
+ */
+async function resolveShippingFee(
+  input: CheckoutInput,
+  items: { variantId: string; qty: number }[],
+): Promise<{ ok: true; fee: number } | { ok: false; message: string }> {
+  if (input.fulfillment === "PICKUP") return { ok: true, fee: 0 };
+  const weightGram = await totalWeightGram(items);
+  const enabled = (await loadShippingSetting()) ?? { jne: true, sic: true, jnt: false };
+  const { options } = await buildShippingOptions({
+    weightGram: weightGram || 500,
+    city: input.city,
+    postalCode: input.postalCode,
+    enabled,
+  });
+  const fee = shippingCostOf(options, input.courier, input.courierService);
+  if (fee === null) {
+    return { ok: false, message: "Ongkir untuk ekspedisi ini tidak tersedia. Pilih ekspedisi lain." };
+  }
+  return { ok: true, fee };
 }
 
 /**
@@ -58,9 +96,12 @@ export async function createOrder(
         }
 
         const isPickup = input.fulfillment === "PICKUP";
-        const shippingFee = isPickup ? 0 : input.shippingFee;
+        const shippingCheck = await resolveShippingFee(input, items);
+        if (!shippingCheck.ok) return { ok: false, message: shippingCheck.message };
+        const shippingFee = shippingCheck.fee;
         const total = Math.max(0, subtotal - discount + shippingFee);
         const orderNumber = generateOrderNumber();
+        const weightGram = isPickup ? 0 : await totalWeightGram(items);
 
         const order = await tx.order.create({
           data: {
@@ -98,7 +139,14 @@ export async function createOrder(
             },
             shipment: isPickup
               ? undefined
-              : { create: { courier: input.courier, service: input.courierService } },
+              : {
+                  create: {
+                    courier: input.courier,
+                    service: input.courierService,
+                    weightGram,
+                    shippingCost: shippingFee,
+                  },
+                },
           },
         });
 

@@ -77,7 +77,7 @@ function CheckoutForm() {
     void fetch("/api/shipping", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ weightGram: weight }),
+      body: JSON.stringify({ weightGram: weight, city, postalCode: postal, province }),
     })
       .then((res) => res.json())
       .then((data: { ok: boolean; options?: ShippingOption[] }) => {
@@ -89,7 +89,7 @@ function CheckoutForm() {
     return () => {
       active = false;
     };
-  }, [weight]);
+  }, [weight, city, postal, province]);
 
   const current = options.find((o) => `${o.courier}|${o.service}` === selectedCourier);
   const shippingFee = fulfillment === "PICKUP" ? 0 : (current?.cost ?? 0);

@@ -199,6 +199,7 @@ export async function PATCH(request: Request) {
 
     if (data.action === "SET_MANUAL_RESI") {
       if (!data.resi) return NextResponse.json({ ok: false, message: "Nomor resi wajib diisi." }, { status: 400 });
+      const weightGram = await totalWeightGram(order.items);
       await prisma.shipment.upsert({
         where: { orderId: order.id },
         update: { resi: data.resi, trackingStatus: "Resi dicatat admin", provider: order.shipment?.provider ?? "MANUAL" },
@@ -210,7 +211,10 @@ export async function PATCH(request: Request) {
           trackingStatus: "Resi dicatat admin",
           provider: "MANUAL",
           pickupType: "DROP_OFF",
+          weightGram,
           shippingCost: order.shippingFee,
+          bookable: true,
+          bookedAt: new Date(),
         },
       });
       await prisma.auditLog.create({

@@ -159,12 +159,15 @@ export function ShipmentActions({
         <button type="button" onClick={() => setManualOpen(true)} className="text-xs text-plum-700 underline">
           Resi Manual
         </button>
-        {shipment?.labelUrl ? (
-          <a href={shipment.labelUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-plum-700 underline">
-            <Printer aria-hidden="true" size={13} />
-            Cetak Label
-          </a>
-        ) : null}
+        <a
+          href={`/cetak/${encodeURIComponent(orderNumber)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 text-xs text-plum-700 underline"
+        >
+          <Printer aria-hidden="true" size={13} />
+          Cetak Label
+        </a>
       </div>
 
       <Dialog
