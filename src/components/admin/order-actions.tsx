@@ -35,6 +35,30 @@ export function OrderActions({
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const canRefund = status === "PAID" || status === "RETURN" || status === "DELIVERED" || status === "COMPLETED";
+  // Verifikasi pembayaran otomatis berbeda dari persetujuan pemrosesan admin:
+  // pesanan PAID menunggu admin menerima/memproses pesanan (Bab 6 Q).
+  const needsApproval = status === "PAID";
+
+  async function quickTransition(target: OrderStatus, message: string) {
+    setBusy(true);
+    const res = await fetch("/api/admin/orders/status", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        orderNumber,
+        to: target,
+        note: target === "PROCESSING" ? "Pesanan disetujui admin setelah pembayaran lunas." : undefined,
+      }),
+    });
+    const data = (await res.json()) as { ok: boolean; message?: string };
+    setBusy(false);
+    if (!data.ok) {
+      showToast(data.message ?? "Gagal mengubah status.", "error");
+      return;
+    }
+    showToast(message);
+    router.refresh();
+  }
 
   async function submit() {
     setBusy(true);
@@ -73,11 +97,21 @@ export function OrderActions({
 
   return (
     <>
+      {needsApproval ? (
+        <button
+          type="button"
+          onClick={() => quickTransition("PROCESSING", "Pesanan diterima dan mulai diproses.")}
+          disabled={busy}
+          className="text-xs font-medium text-plum-700 underline disabled:opacity-50"
+        >
+          {busy ? "Memproses..." : "Terima / Proses Pesanan"}
+        </button>
+      ) : null}
       <button type="button" onClick={() => setOpen(true)} className="text-xs text-plum-700 underline">
         Ubah Status
       </button>
       {canRefund ? (
-        <button type="button" onClick={refundOrder} disabled={busy} className="text-xs text-[#a83b3b] underline disabled:opacity-50">
+        <button type="button" onClick={refundOrder} disabled={busy} className="text-xs text-error underline disabled:opacity-50">
           Refund
         </button>
       ) : null}

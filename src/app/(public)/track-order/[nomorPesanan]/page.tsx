@@ -141,6 +141,9 @@ export default async function TrackOrderDetailPage({
                 Bayar Sekarang
               </Link>
             ) : null}
+            <Link href={`/invoice/${encodeURIComponent(order.orderNumber)}`} className="btn btn-secondary mt-3 w-full">
+              Lihat Invoice
+            </Link>
             {order.status === "DELIVERED" || order.status === "COMPLETED" ? (
               <Link href="/akun/return-refund" className="btn btn-secondary mt-3 w-full">
                 Ajukan Retur

@@ -49,6 +49,87 @@ export interface SnapResult {
  * Buat transaksi Snap. Bila kunci server belum diisi, mengembalikan
  * ok:false agar UI menampilkan instruksi pembayaran manual (mode uji).
  */
+export interface VaChargeResult {
+  ok: boolean;
+  bank?: string;
+  accountNumber?: string;
+  accountName?: string;
+  instructions?: string;
+  transactionId?: string;
+  expiredAt?: Date;
+  message?: string;
+  raw?: unknown;
+}
+
+export async function createVirtualAccount(params: {
+  orderId: string;
+  grossAmount: number;
+  customerName: string;
+  customerEmail: string;
+  bank: "bca" | "bni" | "bri" | "mandiri" | "permata";
+  items: { id: string; name: string; price: number; quantity: number }[];
+}): Promise<VaChargeResult> {
+  const serverKey = process.env.MIDTRANS_SERVER_KEY;
+  if (!serverKey) return { ok: false, message: "MIDTRANS_SERVER_KEY belum diisi." };
+
+  const auth = Buffer.from(`${serverKey}:`).toString("base64");
+  try {
+    const res = await fetch(midtransCoreUrl("/charge"), {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        Authorization: `Basic ${auth}`,
+      },
+      body: JSON.stringify({
+        payment_type: "bank_transfer",
+        transaction_details: { order_id: params.orderId, gross_amount: params.grossAmount },
+        customer_details: { first_name: params.customerName, email: params.customerEmail },
+        item_details: params.items,
+        bank_transfer: { bank: params.bank },
+        expiry: { start_time: new Date().toISOString().replace("Z", "+00:00"), unit: "hours", duration: 24 },
+      }),
+    });
+
+    const data = (await res.json()) as {
+      status_code?: string;
+      status_message?: string;
+      transaction_id?: string;
+      expiry_time?: string;
+      va_numbers?: { bank: string; va_number: string }[];
+      permata_va_number?: string;
+      biller_code?: string;
+      bill_key?: string;
+    };
+    if (!res.ok || data.status_code?.startsWith("4") || data.status_code?.startsWith("5")) {
+      return { ok: false, message: data.status_message ?? "Midtrans menolak permintaan VA." };
+    }
+
+    const va = data.va_numbers?.[0];
+    const accountNumber = params.bank === "mandiri"
+      ? `${data.biller_code ?? ""}${data.bill_key ? `-${data.bill_key}` : ""}`
+      : params.bank === "permata"
+        ? data.permata_va_number
+        : va?.va_number;
+    if (!accountNumber) return { ok: false, message: "Midtrans tidak mengembalikan nomor VA." };
+
+    const bankLabel = params.bank.toUpperCase();
+    const expiredAt = data.expiry_time ? new Date(data.expiry_time) : new Date(Date.now() + 24 * 60 * 60 * 1000);
+    return {
+      ok: true,
+      bank: bankLabel,
+      accountNumber,
+      accountName: bankLabel,
+      instructions: `Transfer tepat ${params.grossAmount} melalui ${bankLabel} ke nomor VA ${accountNumber} sebelum batas waktu 24 jam.`,
+      transactionId: data.transaction_id,
+      expiredAt,
+      raw: data,
+    };
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : "Gagal menghubungi Midtrans." };
+  }
+}
+
 export async function createSnapTransaction(params: {
   orderId: string;
   grossAmount: number;

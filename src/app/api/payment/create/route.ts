@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { errorResponse } from "@/lib/api";
 import { requireUser } from "@/lib/current-user";
 import { prisma } from "@/lib/prisma";
-import { createSnapTransaction, hasMidtransKey } from "@/lib/midtrans";
+import { createVirtualAccount, hasMidtransKey } from "@/lib/midtrans";
 
 /** Buat transaksi Snap untuk sebuah pesanan milik pengguna (Bab 6 bagian P). */
 export async function POST(request: Request) {
@@ -29,67 +29,50 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, message: "Pesanan ini tidak menunggu pembayaran." }, { status: 400 });
     }
 
-    // Metode manual (transfer bank dll) tidak memakai gateway: pelanggan
-    // mengunggah bukti lewat /api/payment/submit.
-    const method = paymentMethodId
-      ? await prisma.paymentMethod.findUnique({ where: { id: paymentMethodId } })
-      : null;
-    if (method && method.type === "TRANSFER_MANUAL") {
-      await prisma.payment.upsert({
-        where: { providerOrderId: order.orderNumber },
-        update: {
-          provider: "manual",
-          method: method.type,
-          methodLabel: method.provider,
-          accountNumber: method.accountNumber,
-          accountName: method.accountName,
-        },
-        create: {
-          orderId: order.id,
-          provider: "manual",
-          providerOrderId: order.orderNumber,
-          method: method.type,
-          methodLabel: method.provider,
-          accountNumber: method.accountNumber,
-          accountName: method.accountName,
-          status: "PENDING",
-          grossAmount: order.total,
-        },
-      });
-      return NextResponse.json({
-        ok: true,
-        mode: "proof",
-        message: "Silakan transfer ke rekening tujuan lalu unggah bukti pembayaran.",
-      });
+    if (!paymentMethodId) {
+      return NextResponse.json({ ok: false, message: "Pilih bank untuk Virtual Account." }, { status: 400 });
+    }
+    const method = await prisma.paymentMethod.findUnique({
+      where: { id: paymentMethodId, isActive: true },
+    });
+    if (!method || method.type !== "VIRTUAL_ACCOUNT") {
+      return NextResponse.json({ ok: false, message: "Metode Virtual Account tidak tersedia." }, { status: 400 });
     }
 
+    const bankMap: Record<string, "bca" | "bni" | "bri" | "mandiri" | "permata"> = {
+      BCA: "bca", BNI: "bni", BRI: "bri", MANDIRI: "mandiri", PERMATA: "permata",
+    };
+    const normalizedProvider = method.provider.trim().toUpperCase();
+    const bank = bankMap[normalizedProvider];
+    if (!bank) {
+      return NextResponse.json({ ok: false, message: `Bank ${method.provider} belum didukung. Gunakan BCA, BNI, BRI, Mandiri, atau Permata.` }, { status: 400 });
+    }
     if (!hasMidtransKey()) {
-      // Mode uji: kunci belum diisi, kembalikan instruksi manual.
-      const payment = await prisma.payment.upsert({
-        where: { providerOrderId: order.orderNumber },
-        update: {},
-        create: {
-          orderId: order.id,
-          provider: "midtrans",
-          providerOrderId: order.orderNumber,
-          status: "PENDING",
-          grossAmount: order.total,
-        },
-      });
+      return NextResponse.json({ ok: false, message: "MIDTRANS_SERVER_KEY belum dikonfigurasi. VA produksi tidak dapat dibuat." }, { status: 503 });
+    }
+
+    const existing = await prisma.payment.findUnique({ where: { providerOrderId: order.orderNumber } });
+    if (existing?.status === "SETTLEMENT") {
+      return NextResponse.json({ ok: false, message: "Pesanan ini sudah lunas." }, { status: 409 });
+    }
+    if (existing?.accountNumber && existing.status === "PENDING" && existing.expiredAt && existing.expiredAt > new Date()) {
       return NextResponse.json({
         ok: true,
-        mode: "manual",
-        paymentId: payment.id,
-        message: "MIDTRANS_SERVER_KEY belum diisi. Tampilkan instruksi pembayaran manual.",
+        mode: "va",
+        accountNumber: existing.accountNumber,
+        accountName: existing.accountName ?? normalizedProvider,
+        bank: existing.methodLabel ?? normalizedProvider,
+        expiredAt: existing.expiredAt.toISOString(),
         total: order.total,
       });
     }
 
-    const snap = await createSnapTransaction({
+    const charge = await createVirtualAccount({
       orderId: order.orderNumber,
       grossAmount: order.total,
       customerName: order.recipientName,
       customerEmail: user.email,
+      bank,
       items: order.items.map((i) => ({
         id: i.sku,
         name: i.productName,
@@ -97,24 +80,51 @@ export async function POST(request: Request) {
         quantity: i.qty,
       })),
     });
-    if (!snap.ok) {
-      return NextResponse.json({ ok: false, message: snap.message }, { status: 502 });
+    if (!charge.ok || !charge.accountNumber) {
+      return NextResponse.json({ ok: false, message: charge.message ?? "Gagal membuat Virtual Account." }, { status: 502 });
     }
 
-    await prisma.payment.upsert({
+    const payment = await prisma.payment.upsert({
       where: { providerOrderId: order.orderNumber },
-      update: { snapToken: snap.token, status: "PENDING" },
+      update: {
+        provider: "midtrans",
+        transactionId: charge.transactionId,
+        method: `VIRTUAL_ACCOUNT_${bank}`,
+        methodLabel: normalizedProvider,
+        accountNumber: charge.accountNumber,
+        accountName: charge.accountName ?? normalizedProvider,
+        status: "PENDING",
+        grossAmount: order.total,
+        expiredAt: charge.expiredAt,
+        rawNotification: charge.raw as object,
+      },
       create: {
         orderId: order.id,
         provider: "midtrans",
         providerOrderId: order.orderNumber,
-        snapToken: snap.token,
+        transactionId: charge.transactionId,
+        method: `VIRTUAL_ACCOUNT_${bank}`,
+        methodLabel: normalizedProvider,
+        accountNumber: charge.accountNumber,
+        accountName: charge.accountName ?? normalizedProvider,
         status: "PENDING",
         grossAmount: order.total,
+        expiredAt: charge.expiredAt,
+        rawNotification: charge.raw as object,
       },
     });
 
-    return NextResponse.json({ ok: true, mode: "snap", token: snap.token, redirectUrl: snap.redirectUrl });
+    return NextResponse.json({
+      ok: true,
+      mode: "va",
+      paymentId: payment.id,
+      accountNumber: charge.accountNumber,
+      accountName: charge.accountName ?? normalizedProvider,
+      bank: normalizedProvider,
+      instructions: charge.instructions,
+      expiredAt: charge.expiredAt?.toISOString(),
+      total: order.total,
+    });
   } catch (error) {
     return errorResponse(error);
   }

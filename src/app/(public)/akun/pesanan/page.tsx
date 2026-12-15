@@ -65,6 +65,9 @@ export default async function MyOrdersPage() {
                   <Link href={`/track-order/${encodeURIComponent(order.orderNumber)}`} className="btn btn-secondary">
                     Lacak
                   </Link>
+                  <Link href={`/invoice/${encodeURIComponent(order.orderNumber)}`} className="btn btn-secondary">
+                    Invoice
+                  </Link>
                   {order.status === "PENDING_PAYMENT" ? (
                     <Link href={`/payment/${encodeURIComponent(order.orderNumber)}`} className="btn btn-primary">
                       Bayar

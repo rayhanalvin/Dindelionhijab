@@ -399,12 +399,12 @@ async function main() {
     {
       key: "paymentInfo",
       title: "Informasi dan Panduan Pembayaran",
-      body: "Pilih metode pembayaran yang aktif di halaman Checkout atau Pembayaran. Untuk transfer manual, transfer sesuai nominal lalu unggah bukti pembayaran; admin akan memverifikasi. Untuk pembayaran otomatis (payment gateway), status diperbarui otomatis setelah provider mengonfirmasi. Selesaikan pembayaran sebelum batas waktu agar pesanan tidak dibatalkan.",
+      body: "Pilih bank pada halaman Pembayaran lalu sistem menampilkan Nomor Virtual Account, nominal, petunjuk pembayaran, dan batas waktu secara otomatis. Pembayaran Virtual Account diverifikasi otomatis oleh payment gateway resmi, jadi kamu tidak perlu mengunggah bukti transfer. Status pembayaran langsung tersinkron dengan pesanan, stok, dan keuangan. Selesaikan pembayaran sebelum batas waktu agar pesanan tidak dibatalkan.",
     },
     {
       key: "shippingInfo",
       title: "Informasi dan Panduan Pengiriman",
-      body: "Ongkos kirim dihitung berdasarkan berat dan tujuan. Pesanan dikemas dalam 1 sampai 2 hari kerja setelah pembayaran terverifikasi. Nomor resi tampil di halaman Track Order setelah admin mengisi atau ekspedisi mengabari. Kamu juga dapat memilih Ambil Sendiri di Toko bila opsi itu aktif.",
+      body: "Ongkos kirim dihitung berdasarkan berat dan tujuan. Pesanan dikemas dalam 1 sampai 2 hari kerja setelah pembayaran terverifikasi dan disetujui admin. Setelah pengiriman JNE dibuat, nomor resi resmi tampil otomatis di halaman Track Order dan status perjalanan paket ikut tersinkron. Kamu juga dapat memilih Ambil Sendiri di Toko bila opsi itu aktif.",
     },
     {
       key: "collectionsIntro",

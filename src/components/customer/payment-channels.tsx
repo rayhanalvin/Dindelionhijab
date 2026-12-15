@@ -1,31 +1,30 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import {
   QrCode,
   Building2,
-  CreditCard,
   Wallet,
   ExternalLink,
-  Upload,
   Landmark,
+  Copy,
 } from "lucide-react";
 import { showToast } from "@/components/ui/toast";
+import { formatRupiah } from "@/lib/format";
 import type { PaymentMethodView } from "@/lib/payment-methods";
 
 const icons: Record<string, typeof QrCode> = {
   QRIS: QrCode,
   VIRTUAL_ACCOUNT: Building2,
-  TRANSFER_MANUAL: CreditCard,
   E_WALLET: Wallet,
   GATEWAY: ExternalLink,
 };
 
 /**
- * Metode pembayaran pelanggan (Bab 6 bagian C dan P). Metode berasal dari
- * pengaturan admin. Untuk transfer manual, pelanggan memilih rekening tujuan,
- * mengunggah bukti transfer, lalu status pembayaran menjadi Menunggu Verifikasi
- * sampai admin memverifikasi.
+ * Metode pembayaran pelanggan (Bab 6 bagian C dan P). Pelanggan memilih bank
+ * Virtual Account, memperoleh nomor VA, nominal, dan batas waktu otomatis.
+ * Pembayaran diverifikasi otomatis lewat webhook gateway resmi sehingga tidak
+ * ada lagi unggah bukti transfer manual.
  */
 export function PaymentChannels({
   orderNumber,
@@ -38,13 +37,9 @@ export function PaymentChannels({
 }) {
   const [loading, setLoading] = useState(false);
   const [selectedId, setSelectedId] = useState(methods[0]?.id ?? "");
-  const [senderName, setSenderName] = useState("");
-  const [proofUrl, setProofUrl] = useState("");
-  const [uploading, setUploading] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const [va, setVa] = useState<{ bank: string; accountNumber: string; accountName: string; instructions: string; expiredAt?: string; total: number } | null>(null);
 
   const selected = methods.find((m) => m.id === selectedId);
-  const isManual = selected?.type === "TRANSFER_MANUAL";
 
   async function payGateway() {
     setLoading(true);
@@ -55,8 +50,13 @@ export function PaymentChannels({
     });
     const data = (await res.json()) as {
       ok: boolean;
-      mode?: "snap" | "manual" | "proof";
-      redirectUrl?: string;
+      mode?: "va";
+      bank?: string;
+      accountNumber?: string;
+      accountName?: string;
+      instructions?: string;
+      expiredAt?: string;
+      total?: number;
       message?: string;
     };
     setLoading(false);
@@ -64,80 +64,37 @@ export function PaymentChannels({
       showToast(data.message ?? "Gagal membuka pembayaran.", "error");
       return;
     }
-    if (data.mode === "snap" && data.redirectUrl) {
-      window.open(data.redirectUrl, "_blank", "noopener,noreferrer");
+    if (data.mode === "va" && data.accountNumber) {
+      setVa({
+        bank: data.bank ?? "Virtual Account",
+        accountNumber: data.accountNumber,
+        accountName: data.accountName ?? data.bank ?? "Bank",
+        instructions: data.instructions ?? "Ikuti instruksi pembayaran bank.",
+        expiredAt: data.expiredAt,
+        total: data.total ?? 0,
+      });
+      showToast("Nomor Virtual Account berhasil dibuat.", "success");
       return;
     }
     showToast(data.message ?? "Ikuti instruksi pembayaran di bawah.", "info");
   }
 
-  async function uploadProof(file: File) {
-    const allowed = ["image/png", "image/jpeg", "image/webp", "image/jpg"];
-    if (!allowed.includes(file.type)) {
-      showToast("Format bukti harus PNG, JPG, atau WebP.", "error");
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      showToast("Ukuran bukti maksimal 5 MB.", "error");
-      return;
-    }
-    setUploading(true);
+  async function copyVa() {
+    if (!va) return;
     try {
-      const form = new FormData();
-      form.append("file", file);
-      const res = await fetch("/api/payment/proof", { method: "POST", body: form });
-      const data = (await res.json().catch(() => ({ ok: false, message: "Respons server tidak terbaca." }))) as { ok: boolean; url?: string; message?: string };
-      if (!res.ok || !data.ok || !data.url) {
-        showToast(data.message ?? "Gagal mengunggah bukti.", "error");
-        return;
-      }
-      setProofUrl(data.url);
-      showToast("Bukti terunggah. Tekan Kirim Bukti Pembayaran.", "success");
+      await navigator.clipboard.writeText(va.accountNumber);
+      showToast("Nomor Virtual Account disalin.", "success");
     } catch {
-      showToast("Koneksi terputus saat mengunggah bukti.", "error");
-    } finally {
-      setUploading(false);
-      if (fileRef.current) fileRef.current.value = "";
+      showToast("Gagal menyalin. Salin manual dari layar.", "error");
     }
   }
 
-  async function submitProof() {
-    if (!senderName.trim()) {
-      showToast("Isi nama pengirim.", "error");
-      return;
-    }
-    if (!proofUrl) {
-      showToast("Unggah bukti transfer dulu.", "error");
-      return;
-    }
-    setLoading(true);
-    try {
-    const res = await fetch("/api/payment/submit", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ orderNumber, paymentMethodId: selectedId, senderName, proofUrl }),
-    });
-    const data = (await res.json().catch(() => ({ ok: false, message: "Respons server tidak terbaca." }))) as { ok: boolean; message?: string };
-    if (!data.ok) {
-      showToast(data.message ?? "Gagal mengirim bukti.", "error");
-      return;
-    }
-    showToast("Bukti terkirim. Menunggu verifikasi admin.", "success");
-    window.location.reload();
-    } catch {
-      showToast("Bukti belum berhasil dikirim. Coba lagi.", "error");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  if (currentStatus === "AWAITING_VERIFICATION") {
+  if (currentStatus === "SETTLEMENT") {
     return (
       <div className="card p-6">
-        <h2 className="text-xl">Menunggu Verifikasi</h2>
+        <h2 className="text-xl">Pembayaran Berhasil</h2>
         <p className="mt-1 text-sm text-cocoa-600">
-          Bukti transfermu sudah kami terima dan sedang diverifikasi admin. Kamu
-          akan menerima notifikasi setelah pembayaran terverifikasi.
+          Pembayaran terverifikasi otomatis oleh Midtrans. Pesanan menunggu persetujuan pemrosesan admin.
         </p>
       </div>
     );
@@ -148,7 +105,7 @@ export function PaymentChannels({
       <div className="card p-6">
         <h2 className="text-xl">Metode Pembayaran</h2>
         <p className="mt-1 text-sm text-cocoa-600">
-          Metode pembayaran belum tersedia. Silakan hubungi Customer Care kami.
+          Bank Virtual Account belum tersedia. Silakan hubungi Customer Care kami.
         </p>
       </div>
     );
@@ -158,13 +115,13 @@ export function PaymentChannels({
     <div className="card p-6">
       <h2 className="text-xl">Metode Pembayaran</h2>
       <p className="mt-1 text-sm text-cocoa-600">
-        Pilih metode pembayaran yang aktif. Metode mengikuti pengaturan admin di
-        Settings.
+        Pilih bank untuk memperoleh Nomor Virtual Account. Pembayaran
+        terverifikasi otomatis lewat payment gateway resmi tanpa unggah bukti.
       </p>
 
       <ul className="mt-4 grid gap-3 sm:grid-cols-2">
         {methods.map((method) => {
-          const Icon = icons[method.type] ?? CreditCard;
+          const Icon = icons[method.type] ?? Building2;
           const active = method.id === selectedId;
           return (
             <li key={method.id}>
@@ -181,11 +138,7 @@ export function PaymentChannels({
                 <Icon aria-hidden="true" size={20} className="mt-0.5 text-plum-600" />
                 <span>
                   <span className="block text-sm font-medium text-cocoa-800">{method.provider}</span>
-                  <span className="block text-xs text-cocoa-500">
-                    {method.accountNumber
-                      ? `${method.accountNumber} a.n. ${method.accountName}`
-                      : "Ikuti instruksi"}
-                  </span>
+                  <span className="block text-xs text-cocoa-500">Virtual Account</span>
                 </span>
               </button>
             </li>
@@ -193,78 +146,55 @@ export function PaymentChannels({
         })}
       </ul>
 
-      {selected ? (
+      {va ? (
+        <div className="mt-5 rounded-[12px] border border-plum-100 bg-plum-50/60 p-4">
+          <p className="text-sm font-medium text-cocoa-800">Virtual Account {va.bank}</p>
+          <p className="mt-2 flex flex-wrap items-center gap-2">
+            <span className="font-heading text-2xl tracking-wide text-cocoa-800">{va.accountNumber}</span>
+            <button type="button" onClick={copyVa} className="btn btn-secondary">
+              <Copy aria-hidden="true" size={14} />
+              Salin
+            </button>
+          </p>
+          <dl className="mt-3 space-y-2 text-sm text-cocoa-600">
+            <div className="flex justify-between">
+              <dt className="text-cocoa-500">Nominal</dt>
+              <dd>{formatRupiah(va.total)}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-cocoa-500">Batas pembayaran</dt>
+              <dd>
+                {va.expiredAt
+                  ? new Date(va.expiredAt).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })
+                  : "24 jam sejak dibuat"}
+              </dd>
+            </div>
+          </dl>
+          <p className="mt-3 flex items-start gap-2 text-xs text-cocoa-600">
+            <Landmark aria-hidden="true" size={14} className="mt-0.5 text-plum-500" />
+            {va.instructions}
+          </p>
+          <p className="mt-3 text-xs text-cocoa-500">
+            Status pembayaran diperbarui otomatis oleh gateway. Jangan menutup
+            halaman ini sebelum pembayaran selesai.
+          </p>
+        </div>
+      ) : selected ? (
         <div className="mt-5 rounded-[12px] border border-plum-100 bg-plum-50/50 p-4">
           <p className="text-sm font-medium text-cocoa-800">{selected.provider}</p>
-          {selected.accountNumber ? (
-            <p className="mt-1 flex items-center gap-2 text-sm text-cocoa-600">
-              <Landmark aria-hidden="true" size={14} className="text-plum-500" />
-              {selected.accountNumber} a.n. {selected.accountName}
-            </p>
-          ) : null}
-          {selected.instructions ? (
-            <p className="mt-2 whitespace-pre-line text-xs text-cocoa-600">{selected.instructions}</p>
-          ) : null}
-
-          {isManual ? (
-            <div className="mt-4 space-y-3">
-              <label className="label" htmlFor="senderName">
-                Nama pengirim
-              </label>
-              <input
-                id="senderName"
-                className="field"
-                value={senderName}
-                onChange={(e) => setSenderName(e.target.value)}
-                placeholder="Nama pada rekening pengirim"
-              />
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) void uploadProof(file);
-                }}
-              />
-              <div className="flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => fileRef.current?.click()}
-                  disabled={uploading}
-                  className="btn btn-secondary"
-                >
-                  <Upload aria-hidden="true" size={16} />
-                  {uploading ? "Mengunggah..." : "Unggah Bukti Transfer"}
-                </button>
-                {proofUrl ? (
-                  <a href={proofUrl} target="_blank" rel="noopener noreferrer" className="link-underline text-sm">
-                    Lihat bukti terunggah
-                  </a>
-                ) : null}
-              </div>
-              <button
-                type="button"
-                onClick={submitProof}
-                disabled={loading || uploading}
-                className="btn btn-primary"
-              >
-                {loading ? "Mengirim..." : "Kirim Bukti Pembayaran"}
-              </button>
-            </div>
-          ) : (
-            <button type="button" onClick={payGateway} disabled={loading} className="btn btn-primary mt-4">
-              <ExternalLink aria-hidden="true" size={16} />
-              {loading ? "Membuka pembayaran..." : "Lanjutkan Pembayaran"}
-            </button>
-          )}
+          <p className="mt-1 text-xs text-cocoa-600">
+            Nomor Virtual Account dan nominal akan muncul setelah kamu menekan tombol di bawah.
+          </p>
+          <button type="button" onClick={payGateway} disabled={loading} className="btn btn-primary mt-4">
+            <ExternalLink aria-hidden="true" size={16} />
+            {loading ? "Membuat Virtual Account..." : "Buat Nomor Virtual Account"}
+          </button>
         </div>
       ) : null}
 
       <p className="mt-4 text-xs text-cocoa-500">
-        Transfer manual diverifikasi admin. Pembayaran gateway diverifikasi
-        otomatis lewat webhook provider (signature dan nominal cocok).
+        Pembayaran Virtual Account diverifikasi otomatis lewat webhook gateway
+        resmi (signature dan nominal cocok).
       </p>
     </div>
   );

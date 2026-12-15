@@ -19,8 +19,8 @@ function toneOf(status: string): "success" | "error" | "warning" | "brand" | "ne
 
 /**
  * Menu Pembayaran admin (Bab 6 bagian C dan P). Menampilkan seluruh transaksi
- * pembayaran, memverifikasi transfer manual, dan menyinkronkan status ke
- * pesanan, stok, keuangan, dan notifikasi pelanggan.
+ * pembayaran. Pembayaran Virtual Account diverifikasi otomatis lewat webhook
+ * gateway; verifikasi manual hanya dipakai untuk penjualan manual.
  */
 export default async function AdminPaymentsPage() {
   const payments = await prisma.payment.findMany({
@@ -35,15 +35,15 @@ export default async function AdminPaymentsPage() {
     <div>
       <PageHeader
         title="Pembayaran"
-        subtitle="Verifikasi pembayaran manual dan pantau status seluruh transaksi."
+        subtitle="Pantau status seluruh transaksi pembayaran dan verifikasi penjualan manual."
       />
 
       <Guide title="Petunjuk verifikasi pembayaran">
         <ul>
-          <li>Bukti transfer pelanggan muncul di bagian <strong>Menunggu Verifikasi</strong>.</li>
-          <li>Klik <strong>Lihat Bukti</strong>, lalu <strong>Verifikasi</strong> (menandai pesanan Pembayaran Terverifikasi dan mengalokasikan stok) atau <strong>Tolak</strong>.</li>
-          <li>Pembayaran gateway (Midtrans) diverifikasi otomatis lewat webhook.</li>
-          <li>Metode dan rekening diatur di Settings &gt; Pengaturan Pembayaran.</li>
+          <li>Pembayaran Virtual Account diverifikasi otomatis oleh gateway; status langsung menjadi <strong>Berhasil</strong>.</li>
+          <li>Pesanan yang sudah lunas menunggu persetujuan admin di <strong>Orders &gt; Menunggu Persetujuan Admin</strong>.</li>
+          <li>Verifikasi manual hanya untuk penjualan manual (Shopee, WhatsApp, Instagram, Offline) tanpa gateway.</li>
+          <li>Metode dan bank Virtual Account diatur di Settings &gt; Pengaturan Pembayaran.</li>
         </ul>
       </Guide>
 

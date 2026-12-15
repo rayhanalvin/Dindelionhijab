@@ -258,3 +258,15 @@
     animation: none;
   }
 }
+
+/* Halaman invoice: sembunyikan tombol aksi dan rapikan kartu saat dicetak. */
+@media print {
+  .no-print,
+  .no-print * {
+    display: none !important;
+  }
+  .card {
+    box-shadow: none !important;
+    border: none !important;
+  }
+}

@@ -65,7 +65,7 @@ export default async function PaymentPage({
 
           <PaymentChannels
             orderNumber={order.orderNumber}
-            methods={methods}
+            methods={methods.filter((method) => method.type === "VIRTUAL_ACCOUNT")}
             currentStatus={paymentStatus}
           />
 

@@ -3,7 +3,7 @@ import { Guide } from "@/components/admin/guide";
 import { Tabs } from "@/components/ui/tabs";
 import { StatusBadge, DemoBadge } from "@/components/ui/badges";
 import { FinanceLedger } from "@/components/admin/finance-ledger";
-import { HppCalculator, PricingCalculator } from "@/components/admin/finance-calculators";
+import { HppCalculator, PricingCalculator, type HppHistoryRow } from "@/components/admin/finance-calculators";
 import { adminFinance } from "@/lib/admin-queries";
 import { financeSummary } from "@/lib/finance-reports";
 import { prisma } from "@/lib/prisma";
@@ -25,7 +25,7 @@ function toneOf(status: string): "success" | "error" | "warning" | "brand" | "ne
  * Pricing Calculator, dan Break Even Point dalam satu halaman bertab (Bab 7).
  */
 export default async function FinanceManagePage() {
-  const [{ entries }, summary, payments] = await Promise.all([
+  const [{ entries }, summary, payments, variants, hppRows] = await Promise.all([
     adminFinance(),
     financeSummary(),
     prisma.payment.findMany({
@@ -33,7 +33,37 @@ export default async function FinanceManagePage() {
       orderBy: { createdAt: "desc" },
       take: 200,
     }),
+    prisma.variant.findMany({
+      include: { product: { select: { name: true } } },
+      orderBy: [{ product: { name: "asc" } }, { colorName: "asc" }],
+    }),
+    prisma.hppSnapshot.findMany({
+      include: { variant: { include: { product: { select: { name: true } } } } },
+      orderBy: { recordedAt: "desc" },
+      take: 200,
+    }),
   ]);
+
+  const hppHistory: HppHistoryRow[] = hppRows.map((row) => ({
+    id: row.id,
+    variantId: row.variantId,
+    variantName: row.variant.product.name,
+    sku: row.variant.sku,
+    hppUnit: row.hppUnit,
+    qty: row.qty,
+    costMaterial: row.costMaterial,
+    costLabel: row.costLabel,
+    costHangtag: row.costHangtag,
+    costPackaging: row.costPackaging,
+    costSewing: row.costSewing,
+    sewingMode: row.sewingMode === "UNIT" ? "UNIT" : "BATCH",
+    costOther: row.costOther,
+    marginPercent: row.marginPercent,
+    sellingPrice: row.sellingPrice,
+    profitPerUnit: row.profitPerUnit,
+    note: row.note,
+    recordedAt: row.recordedAt.toISOString(),
+  }));
 
   const modalEntries = entries.filter((e) => e.kind === "modal");
   const income = entries.filter((e) => e.kind === "pemasukan");
@@ -190,7 +220,7 @@ export default async function FinanceManagePage() {
           { id: "pemasukan", label: "Pemasukan", content: incomeTab },
           { id: "pengeluaran", label: "Pengeluaran", content: expenseTab },
           { id: "pembayaran", label: "Transaksi Pembayaran", content: paymentTab },
-          { id: "hpp", label: "HPP Calculator", content: <HppCalculator /> },
+          { id: "hpp", label: "HPP Calculator", content: <HppCalculator variants={variants.map((variant) => ({ id: variant.id, productName: variant.product.name, colorName: variant.colorName, sku: variant.sku }))} history={hppHistory} /> },
           { id: "pricing", label: "Pricing Calculator", content: <PricingCalculator /> },
           { id: "bep", label: "Break Even Point", content: bepTab },
         ]}

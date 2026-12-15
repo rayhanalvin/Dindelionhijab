@@ -47,8 +47,8 @@ export function PaymentMethodsManager({ methods }: { methods: PaymentMethodRow[]
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        type: "TRANSFER_MANUAL",
-        provider: "Bank Baru",
+        type: "VIRTUAL_ACCOUNT",
+        provider: "BCA",
         accountNumber: "",
         accountName: "",
         instructions: "",
@@ -120,8 +120,10 @@ export function PaymentMethodsManager({ methods }: { methods: PaymentMethodRow[]
     >
       <p className="mb-4 text-xs text-cocoa-500">
         Metode aktif otomatis muncul di Checkout dan Pembayaran pelanggan.
-        Transaksi lama menyimpan nomor rekening saat pembayaran dibuat, sehingga
-        mengubah atau menghapus rekening tidak mengubah transaksi lama.
+        Gunakan jenis <strong>Virtual Account</strong> dengan nama bank BCA, BNI,
+        BRI, Mandiri, atau Permata agar nomor VA dibuat otomatis oleh payment
+        gateway. Transaksi lama menyimpan nomor VA saat pembayaran dibuat,
+        sehingga mengubah metode tidak mengubah transaksi lama.
       </p>
       {rows.length === 0 ? (
         <p className="text-sm text-cocoa-500">Belum ada metode. Tambahkan metode pertama.</p>
