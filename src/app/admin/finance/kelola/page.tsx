@@ -221,7 +221,7 @@ export default async function FinanceManagePage() {
           { id: "pengeluaran", label: "Pengeluaran", content: expenseTab },
           { id: "pembayaran", label: "Transaksi Pembayaran", content: paymentTab },
           { id: "hpp", label: "HPP Calculator", content: <HppCalculator variants={variants.map((variant) => ({ id: variant.id, productName: variant.product.name, colorName: variant.colorName, sku: variant.sku }))} history={hppHistory} /> },
-          { id: "pricing", label: "Pricing Calculator", content: <PricingCalculator /> },
+          { id: "pricing", label: "Pricing Calculator", content: <PricingCalculator history={hppHistory} /> },
           { id: "bep", label: "Break Even Point", content: bepTab },
         ]}
       />

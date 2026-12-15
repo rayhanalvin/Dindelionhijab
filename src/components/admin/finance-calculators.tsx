@@ -198,17 +198,36 @@ export function HppCalculator({ variants, history }: { variants: HppVariantOptio
   );
 }
 
-/** Tetap mempertahankan kalkulator harga terpisah pada tab lama. */
-export function PricingCalculator({ hpp = 0 }: { hpp?: number }) {
+/**
+ * Pricing Calculator memakai HPP tersimpan dari tab HPP Calculator, sehingga
+ * admin dapat mengubah HPP dan margin lalu melihat rekomendasi harga serta laba.
+ */
+export function PricingCalculator({ history }: { history: HppHistoryRow[] }) {
+  const [selectedId, setSelectedId] = useState(history[0]?.id ?? "");
   const [margin, setMargin] = useState("50");
+  const selected = history.find((row) => row.id === selectedId);
+  const hpp = selected?.hppUnit ?? 0;
   const marginValue = Number(margin);
   const validMargin = Number.isFinite(marginValue) && marginValue >= 0 && marginValue <= 95;
   const price = validMargin ? Math.round(hpp / (1 - marginValue / 100)) : null;
   const profit = price === null ? null : price - hpp;
   return (
     <Card title="Pricing Calculator">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="p-hpp-info" label="HPP per unit (dari HPP Calculator)" type="number" value={String(hpp)} onChange={() => undefined} disabled />
+      {history.length === 0 ? (
+        <p className="mb-4 rounded-[8px] border border-plum-100 bg-plum-50 px-3 py-3 text-sm text-cocoa-600">
+          Belum ada perhitungan HPP tersimpan. Simpan HPP di tab HPP Calculator lebih dulu.
+        </p>
+      ) : null}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div>
+          <label className="label" htmlFor="p-hpp-source">Sumber HPP</label>
+          <select id="p-hpp-source" className="field" value={selectedId} onChange={(event) => setSelectedId(event.target.value)}>
+            {history.map((row) => (
+              <option key={row.id} value={row.id}>{row.variantName} ({row.sku}) - {formatRupiah(row.hppUnit)}</option>
+            ))}
+          </select>
+        </div>
+        <Field id="p-hpp-info" label="HPP per unit" type="number" value={String(hpp)} onChange={() => undefined} disabled />
         <Field id="p-margin" label="Margin target (%)" type="number" value={margin} onChange={setMargin} hint="0 - 95%." />
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
