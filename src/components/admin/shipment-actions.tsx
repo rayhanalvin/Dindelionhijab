@@ -98,10 +98,15 @@ export function ShipmentActions({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ orderNumber, action: "SYNC_STATUS" }),
     });
-    const data = (await res.json()) as { ok: boolean; status?: string | null; message?: string };
+    const data = (await res.json()) as { ok: boolean; status?: string | null; delivered?: boolean; message?: string };
     setBusy(false);
     if (!data.ok) {
       showToast(data.message ?? "Gagal menyinkronkan status.", "error");
+      return;
+    }
+    if (data.delivered) {
+      showToast("Paket sudah diterima. Status pesanan menjadi Diterima.");
+      router.refresh();
       return;
     }
     showToast(data.status ? `Status pengiriman: ${data.status}` : "Status pengiriman disinkronkan.");

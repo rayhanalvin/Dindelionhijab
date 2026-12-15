@@ -6,6 +6,7 @@ import { requireAdmin } from "@/lib/current-user";
 import { loadStoreSetting } from "@/lib/data";
 import { createJneShipment, hasJneAggregator, trackJneShipment } from "@/lib/jne";
 import { notifyAdmins } from "@/lib/notify";
+import { transitionOrderStatus } from "@/lib/order-status";
 
 const bookSchema = z.object({
   orderNumber: z.string().min(1),
@@ -256,7 +257,25 @@ export async function PATCH(request: Request) {
         actorId: admin.id,
       },
     });
-    return ok({ status: tracked.status ?? null, history: tracked.history ?? [] });
+
+    // Bila ekspedisi menyatakan paket sudah diterima, status barang diterima
+    // disinkronkan otomatis ke akun pelanggan dan admin (Bab 6 bagian S).
+    const deliveredKeyword = /delivered|diterima|terkirim|sukses antar|tiba/i;
+    const delivered =
+      order.status === "SHIPPED" &&
+      ((tracked.status ? deliveredKeyword.test(tracked.status) : false) ||
+        (tracked.history ?? []).some((entry) => deliveredKeyword.test(entry.description)));
+    if (delivered) {
+      const result = await transitionOrderStatus(order.id, "DELIVERED", {
+        note: "Status barang diterima disinkronkan dari ekspedisi JNE.",
+        actorId: admin.id,
+      });
+      if (!result.ok) {
+        return NextResponse.json({ ok: false, message: result.message ?? "Gagal memperbarui status diterima." }, { status: 400 });
+      }
+    }
+
+    return ok({ status: tracked.status ?? null, history: tracked.history ?? [], delivered });
   } catch (error) {
     return errorResponse(error);
   }

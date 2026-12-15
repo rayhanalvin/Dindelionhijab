@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { notifyAdmins } from "@/lib/notify";
 import type { OrderStatus, Prisma } from "@prisma/client";
 
 /** Label status untuk notifikasi pelanggan dan timeline (Bab 6 bagian Q). */
@@ -193,6 +194,16 @@ export async function transitionOrderStatus(
         title: `Pesanan ${order.orderNumber}: ${label}`,
         body,
       },
+    });
+  }
+
+  // Notifikasi admin saat pembayaran lunas menunggu persetujuan pemrosesan.
+  // Verifikasi pembayaran otomatis berbeda dari approval admin (Bab 6 Q).
+  if (to === "PAID") {
+    await notifyAdmins({
+      type: "ORDER",
+      title: `Pesanan ${order.orderNumber} sudah lunas`,
+      body: `Pembayaran terverifikasi otomatis. Buka Orders untuk menerima dan memproses pesanan ${order.orderNumber}.`,
     });
   }
 
