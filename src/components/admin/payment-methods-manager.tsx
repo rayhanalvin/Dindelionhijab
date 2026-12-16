@@ -20,12 +20,15 @@ export interface PaymentMethodRow {
 }
 
 const TYPE_OPTIONS = [
+  { value: "VIRTUAL_ACCOUNT", label: "Virtual Account (otomatis)" },
   { value: "TRANSFER_MANUAL", label: "Transfer Manual" },
   { value: "QRIS", label: "QRIS" },
-  { value: "VIRTUAL_ACCOUNT", label: "Virtual Account" },
   { value: "E_WALLET", label: "E-Wallet" },
   { value: "GATEWAY", label: "Payment Gateway" },
 ];
+
+/** Bank Virtual Account yang didukung Midtrans dan kode ini. */
+const VA_BANKS = ["BCA", "BNI", "BRI", "Mandiri", "Permata"];
 
 /**
  * Kelola metode pembayaran dan rekening tujuan (Bab 6 bagian C). Admin dapat
@@ -67,6 +70,15 @@ export function PaymentMethodsManager({ methods }: { methods: PaymentMethodRow[]
   }
 
   async function saveRow(row: PaymentMethodRow) {
+    // Validasi di sisi admin sebelum dikirim: bank VA harus didukung agar nomor
+    // VA dapat dibuat otomatis (Bab 6 bagian C).
+    if (row.type === "VIRTUAL_ACCOUNT") {
+      const bank = row.provider.trim().toUpperCase();
+      if (!VA_BANKS.some((b) => b.toUpperCase() === bank)) {
+        showToast(`Bank VA harus ${VA_BANKS.join(", ")}. Sekarang: "${row.provider}".`, "error");
+        return;
+      }
+    }
     setBusy(true);
     const res = await fetch("/api/admin/payment-methods", {
       method: "PATCH",
@@ -88,6 +100,26 @@ export function PaymentMethodsManager({ methods }: { methods: PaymentMethodRow[]
     const data = (await res.json()) as { ok: boolean; message?: string };
     setBusy(false);
     showToast(data.ok ? "Metode disimpan." : (data.message ?? "Gagal menyimpan."), data.ok ? "success" : "error");
+  }
+
+  /** Aktifkan/nonaktifkan langsung tanpa menekan Simpan (Bab 6 bagian C). */
+  async function toggleActive(row: PaymentMethodRow) {
+    const next = !row.isActive;
+    update(row.id, { isActive: next });
+    setBusy(true);
+    const res = await fetch("/api/admin/payment-methods", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: row.id, patch: { isActive: next } }),
+    });
+    const data = (await res.json()) as { ok: boolean; message?: string };
+    setBusy(false);
+    if (!data.ok) {
+      update(row.id, { isActive: !next });
+      showToast(data.message ?? "Gagal mengubah status metode.", "error");
+      return;
+    }
+    showToast(next ? "Metode diaktifkan." : "Metode dinonaktifkan.");
   }
 
   async function removeRow(id: string) {
@@ -145,15 +177,15 @@ export function PaymentMethodsManager({ methods }: { methods: PaymentMethodRow[]
                 <Field id={`inst-${row.id}`} label="Instruksi pembayaran" value={row.instructions} onChange={(v) => update(row.id, { instructions: v })} />
               </div>
               <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={row.isActive}
-                    onChange={(e) => update(row.id, { isActive: e.target.checked })}
-                    className="h-4 w-4 accent-plum"
-                  />
+                <button
+                  type="button"
+                  onClick={() => toggleActive(row)}
+                  disabled={busy}
+                  aria-pressed={row.isActive}
+                  className={row.isActive ? "btn btn-primary" : "btn btn-secondary"}
+                >
                   {row.isActive ? "Aktif" : "Nonaktif"}
-                </label>
+                </button>
                 <div className="flex gap-2">
                   <button type="button" onClick={() => saveRow(row)} disabled={busy} className="btn btn-secondary">
                     <Save aria-hidden="true" size={16} />
@@ -163,7 +195,7 @@ export function PaymentMethodsManager({ methods }: { methods: PaymentMethodRow[]
                     type="button"
                     onClick={() => removeRow(row.id)}
                     disabled={busy}
-                    className="btn btn-ghost text-[#a83b3b]"
+                    className="btn btn-ghost text-error"
                   >
                     <Trash2 aria-hidden="true" size={16} />
                     Hapus

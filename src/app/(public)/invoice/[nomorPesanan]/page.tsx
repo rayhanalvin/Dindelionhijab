@@ -7,6 +7,7 @@ import { InvoiceActions } from "@/components/customer/invoice-actions";
 import { getCurrentUser, requireUser } from "@/lib/current-user";
 import { prisma } from "@/lib/prisma";
 import { loadStoreSetting } from "@/lib/data";
+import { orderIsPaid } from "@/lib/order-status";
 import { formatDateLong, formatRupiah } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -45,7 +46,7 @@ export default async function InvoicePage({
   if (!order) notFound();
 
   const payment = order.payments[0];
-  const paid = payment?.status === "SETTLEMENT";
+  const paid = orderIsPaid({ status: order.status, paymentStatus: payment?.status ?? null });
   const invoiceNumber = `INV-${order.orderNumber}`;
 
   return (

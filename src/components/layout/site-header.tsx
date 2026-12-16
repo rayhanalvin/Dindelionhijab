@@ -91,10 +91,22 @@ export function SiteHeader({ announcement = "" }: { announcement?: string }) {
     <>
       <AnnouncementBar text={announcement} />
       <header className="sticky top-0 z-30 border-b border-plum-100 bg-cream/95 backdrop-blur">
-        <div className="wrap flex h-16 items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2 font-heading text-xl tracking-wide text-cocoa-800" aria-label="dindelionhijab">
-            <Image src="/logo.png" alt="dindelionhijab" width={36} height={36} className="h-9 w-9 rounded-full object-cover" priority />
-            <span>dindelionhijab</span>
+        <div className="wrap flex h-16 items-center justify-between gap-2 sm:gap-4">
+          <Link
+            href="/"
+            className="flex min-w-0 shrink items-center gap-2 font-heading text-lg tracking-wide text-cocoa-800 sm:text-xl"
+            aria-label="dindelionhijab"
+          >
+            <Image
+              src="/logo.png"
+              alt="dindelionhijab"
+              width={36}
+              height={36}
+              className="h-9 w-9 shrink-0 rounded-full object-cover"
+              priority
+            />
+            {/* Di layar kecil, nama brand disembunyikan agar ikon tidak bertumpuk. */}
+            <span className="hidden truncate sm:inline">dindelionhijab</span>
           </Link>
 
           <nav aria-label="Navigasi utama" className="hidden items-center gap-7 lg:flex">

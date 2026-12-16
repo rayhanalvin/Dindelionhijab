@@ -219,7 +219,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       }
       return true;
     },
-    async jwt({ token, user, trigger }) {
+    async jwt({ token, user }) {
       if (user) {
         token.role = (user as { role?: Role }).role ?? "PELANGGAN";
         token.username = (user as { username?: string | null }).username ?? null;
@@ -228,20 +228,42 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.avatar = avatarPointer((user as { image?: string | null }).image ?? null, user.id ?? token.sub);
         token.uid = user.id ?? token.sub;
       }
-      // Sinkronkan data dasar dari database saat sesi baru dibuat atau saat
-      // pelanggan memperbarui sesi dari klien (mis. setelah ganti foto profil
-      // atau verifikasi email).
-      if (token.uid && (!token.username || !token.role || trigger === "update")) {
-        const dbUser = await prisma.user.findUnique({
-          where: { id: String(token.uid) },
-          select: { role: true, username: true, emailVerified: true, image: true, whatsapp: true },
-        });
-        if (dbUser) {
-          token.role = dbUser.role;
-          token.username = dbUser.username;
-          token.whatsapp = dbUser.whatsapp;
-          token.emailVerifiedAt = dbUser.emailVerified ? dbUser.emailVerified.toISOString() : null;
-          token.avatar = avatarPointer(dbUser.image, String(token.uid));
+
+      // NextAuth menyalin gambar akun ke `token.picture`. Bila foto disimpan
+      // sebagai data URL di database (20 KB lebih), token JWT membengkak,
+      // cookie terpecah menjadi banyak bagian, dan sesi gagal dibaca sehingga
+      // akses admin ditolak. Selalu ganti dengan penanda ramping (Bab 8).
+      token.picture = avatarPointer(
+        typeof token.picture === "string" ? token.picture : null,
+        String(token.uid ?? token.sub ?? ""),
+      );
+
+      // Peran dan data akun SELALU diambil ulang dari database pada setiap
+      // permintaan. Sebelumnya nilai ini hanya diisi sekali saat login, sehingga
+      // token dapat menyimpan peran yang basi (mis. akun diangkat menjadi Admin
+      // tetapi token masih PELANGGAN) dan menolak akses admin dengan 403.
+      // Keputusan akses harus mengikuti database, bukan isi token lama (Bab 8).
+      if (token.uid) {
+        try {
+          const dbUser = await prisma.user.findUnique({
+            where: { id: String(token.uid) },
+            select: { role: true, username: true, emailVerified: true, image: true, whatsapp: true },
+          });
+          if (dbUser) {
+            token.role = dbUser.role;
+            token.username = dbUser.username;
+            token.whatsapp = dbUser.whatsapp;
+            token.emailVerifiedAt = dbUser.emailVerified ? dbUser.emailVerified.toISOString() : null;
+            token.avatar = avatarPointer(dbUser.image, String(token.uid));
+          } else {
+            // Akun sudah tidak ada: jangan pertahankan hak akses apa pun.
+            token.role = "PELANGGAN";
+            token.username = null;
+          }
+        } catch (error) {
+          // Koneksi database sesaat gagal (mis. Neon cold start). Pertahankan
+          // isi token yang ada agar sesi tidak ikut gagal total.
+          console.error("[auth] gagal menyegarkan peran dari database", error);
         }
       }
       return token;

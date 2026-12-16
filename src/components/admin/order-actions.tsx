@@ -6,20 +6,8 @@ import { Dialog } from "@/components/ui/dialog";
 import { Dropdown } from "@/components/ui/dropdown";
 import { Field } from "@/components/auth/auth-form";
 import { showToast } from "@/components/ui/toast";
-import { ORDER_STATUS_LABEL } from "@/lib/types";
+import { ORDER_STATUS_LABEL, nextOrderStatuses } from "@/lib/types";
 import type { OrderStatus } from "@/lib/types";
-
-const transitions = [
-  "PAID",
-  "PROCESSING",
-  "PACKED",
-  "SHIPPED",
-  "DELIVERED",
-  "COMPLETED",
-  "CANCELLED",
-  "RETURN",
-  "REFUNDED",
-] as const;
 
 export function OrderActions({
   orderNumber,
@@ -30,7 +18,9 @@ export function OrderActions({
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [to, setTo] = useState<string>("PAID");
+  // Hanya transisi yang sah dari status saat ini yang ditampilkan (Bab 6 Q).
+  const transitions = nextOrderStatuses(status);
+  const [to, setTo] = useState<string>(transitions[0] ?? "");
   const [resi, setResi] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -137,9 +127,20 @@ export function OrderActions({
             options={transitions.map((t) => ({ value: t, label: ORDER_STATUS_LABEL[t] }))}
           />
           {to === "SHIPPED" ? (
-            <Field id="resi" label="Nomor resi" value={resi} onChange={setResi} hint="Diisi admin bila tracking ekspedisi belum tersedia." />
+            <Field
+              id="resi"
+              label="Nomor resi"
+              value={resi}
+              onChange={setResi}
+              hint="Opsional. Bila kosong, resi diperoleh dari menu Buat Pengiriman."
+            />
           ) : null}
           <Field id="note" label="Keterangan (opsional)" value={note} onChange={setNote} hint="Muncul pada timeline pelanggan." />
+          {transitions.length === 0 ? (
+            <p className="text-xs text-[#8a621f]">
+              Pesanan ini sudah berstatus akhir, tidak ada perubahan status yang tersedia.
+            </p>
+          ) : null}
           <p className="text-xs text-cocoa-500">
             Perpindahan status mengikuti urutan Menunggu Pembayaran sampai Pesanan
             Selesai. Admin tidak dapat melompati status.

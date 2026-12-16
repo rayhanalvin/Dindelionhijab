@@ -6,6 +6,7 @@ import { createOrder } from "@/lib/orders";
 import { prisma } from "@/lib/prisma";
 import { notifyAdmins, sendOrderConfirmation } from "@/lib/notify";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { virtualAccountReady } from "@/lib/payment-methods";
 
 /** Buat pesanan dengan validasi stok dan harga di server (Bab 6 bagian O). */
 export async function POST(request: Request) {
@@ -17,6 +18,17 @@ export async function POST(request: Request) {
         { ok: false, message: "Terlalu banyak percobaan checkout. Coba lagi nanti." },
         { status: 429 },
       );
+    }
+
+    // Jangan buat pesanan yang tidak dapat dibayar. Beri informasi jelas bila
+    // metode pembayaran atau gateway belum lengkap (Bab 6 C dan P).
+    const readiness = await virtualAccountReady();
+    if (!readiness.ready) {
+      const message =
+        readiness.reason === "no-method"
+          ? "Metode pembayaran Virtual Account belum tersedia. Silakan hubungi Customer Care kami."
+          : "Pembayaran Virtual Account sedang disiapkan. Silakan hubungi Customer Care kami.";
+      return NextResponse.json({ ok: false, message }, { status: 409 });
     }
 
     const body = (await request.json()) as Record<string, unknown>;

@@ -51,12 +51,35 @@ export const ORDER_STATUS_FLOW: OrderStatus[] = [
   "COMPLETED",
 ];
 
+const FINAL_ORDER_STATUSES: OrderStatus[] = ["CANCELLED", "REFUNDED", "RETURN", "COMPLETED"];
+
+/**
+ * Pilihan status berikutnya yang SAH dari sebuah status pesanan. Dipakai
+ * dropdown admin agar hanya menampilkan transisi yang diizinkan server,
+ * sehingga tidak muncul lagi pesan "perpindahan status tidak diizinkan".
+ */
+export function nextOrderStatuses(from: OrderStatus): OrderStatus[] {
+  if (from === "CANCELLED" || from === "REFUNDED") return [];
+  if (from === "COMPLETED") return ["RETURN"];
+  if (from === "RETURN") return ["REFUNDED", "CANCELLED"];
+  if (from === "DELIVERED") return ["COMPLETED", "RETURN", "REFUNDED", "CANCELLED"];
+
+  const options: OrderStatus[] = [];
+  const index = ORDER_STATUS_FLOW.indexOf(from);
+  if (index >= 0 && index + 1 < ORDER_STATUS_FLOW.length) {
+    options.push(ORDER_STATUS_FLOW[index + 1]);
+  }
+  // Pembatalan selalu tersedia selama pesanan belum tuntas.
+  if (!FINAL_ORDER_STATUSES.includes(from)) options.push("CANCELLED");
+  return options;
+}
+
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   PENDING_PAYMENT: "Menunggu Pembayaran",
   PAID: "Pembayaran Terverifikasi",
   PROCESSING: "Pesanan Diproses",
-  PACKED: "Pesanan Dikemas",
-  SHIPPED: "Pesanan Dikirim",
+  PACKED: "Siap Dikirim",
+  SHIPPED: "Dalam Pengiriman",
   DELIVERED: "Pesanan Diterima",
   COMPLETED: "Pesanan Selesai",
   CANCELLED: "Dibatalkan",
@@ -66,6 +89,7 @@ export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
 
 /** Label status yang menyesuaikan metode penerimaan (Kirim vs Ambil di Toko). */
 export const ORDER_STATUS_LABEL_PICKUP: Partial<Record<OrderStatus, string>> = {
+  PACKED: "Siap Diambil",
   SHIPPED: "Siap Diambil",
   DELIVERED: "Sudah Diambil",
 };
@@ -84,8 +108,8 @@ export const ORDER_STATUS_DESCRIPTION: Record<OrderStatus, string> = {
   PENDING_PAYMENT: "Pesanan dibuat, menunggu pembayaran sebelum 24 jam.",
   PAID: "Pembayaran terverifikasi dan stok dialokasikan.",
   PROCESSING: "Pesanan sedang disiapkan.",
-  PACKED: "Pesanan sudah dikemas.",
-  SHIPPED: "Pesanan dikirim lewat ekspedisi.",
+  PACKED: "Pesanan sudah dikemas dan siap dikirim.",
+  SHIPPED: "Pesanan dalam pengiriman lewat ekspedisi.",
   DELIVERED: "Pesanan diterima penerima.",
   COMPLETED: "Pesanan selesai dan bisa diulas.",
   CANCELLED: "Pesanan dibatalkan dan stok dilepas.",

@@ -101,13 +101,16 @@ export default async function PaymentPage({
               </div>
             </dl>
             <p className="mt-4 text-xs text-cocoa-500">
-              Pembayaran gateway diverifikasi otomatis lewat webhook provider.
-              Transfer manual diverifikasi admin. Pesanan yang kedaluwarsa menjadi
-              dibatalkan dan stok dilepas.
+              Pembayaran Virtual Account diverifikasi otomatis lewat webhook
+              gateway resmi. Pesanan yang kedaluwarsa menjadi dibatalkan dan
+              stok dilepas.
             </p>
-            <p className="mt-4">
+            <p className="mt-4 flex flex-wrap gap-4">
               <Link href={`/track-order/${encodeURIComponent(order.orderNumber)}`} className="link-underline text-sm">
                 Lacak pesanan ini di Track Order
+              </Link>
+              <Link href={`/invoice/${encodeURIComponent(order.orderNumber)}`} className="link-underline text-sm">
+                Lihat Invoice
               </Link>
             </p>
           </div>

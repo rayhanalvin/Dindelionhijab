@@ -38,3 +38,20 @@ export const PAYMENT_METHOD_TYPE_LABEL: Record<string, string> = {
   E_WALLET: "E-Wallet",
   GATEWAY: "Payment Gateway",
 };
+
+/**
+ * Periksa apakah pembayaran Virtual Account siap dipakai. Dipakai checkout
+ * untuk mencegah pesanan dibuat bila pelanggan tidak punya cara membayar
+ * (Bab 6 bagian C dan P).
+ */
+export async function virtualAccountReady(): Promise<{
+  ready: boolean;
+  reason: "ok" | "no-method" | "no-gateway";
+}> {
+  const count = await prisma.paymentMethod.count({
+    where: { isActive: true, type: "VIRTUAL_ACCOUNT" },
+  });
+  if (count === 0) return { ready: false, reason: "no-method" };
+  if (!process.env.MIDTRANS_SERVER_KEY) return { ready: false, reason: "no-gateway" };
+  return { ready: true, reason: "ok" };
+}

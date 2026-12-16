@@ -7,8 +7,8 @@ export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   PENDING_PAYMENT: "Menunggu Pembayaran",
   PAID: "Pembayaran Terverifikasi",
   PROCESSING: "Pesanan Diproses",
-  PACKED: "Pesanan Dikemas",
-  SHIPPED: "Pesanan Dikirim",
+  PACKED: "Siap Dikirim",
+  SHIPPED: "Dalam Pengiriman",
   DELIVERED: "Pesanan Diterima",
   COMPLETED: "Pesanan Selesai",
   CANCELLED: "Dibatalkan",
@@ -28,6 +28,22 @@ export const ORDER_STATUS_FLOW: OrderStatus[] = [
 ];
 
 const FINAL_STATUSES: OrderStatus[] = ["CANCELLED", "REFUNDED"];
+
+/**
+ * Apakah pesanan sudah lunas. Dipakai invoice agar tanda LUNAS mengikuti
+ * status aktual: pembayaran gateway/manual yang sudah SETTLEMENT, atau
+ * penjualan manual yang statusnya sudah melewati Menunggu Pembayaran.
+ */
+export function orderIsPaid(input: {
+  status: OrderStatus;
+  paymentStatus?: string | null;
+}): boolean {
+  if (input.paymentStatus === "SETTLEMENT") return true;
+  if (input.status === "PENDING_PAYMENT" || input.status === "CANCELLED") return false;
+  if (input.status === "REFUNDED") return false;
+  // Penjualan manual tanpa record Payment: status pesanan sudah menunjukkan lunas.
+  return input.paymentStatus == null;
+}
 
 /**
  * Periksa apakah perpindahan status diizinkan. Admin tidak dapat melompati

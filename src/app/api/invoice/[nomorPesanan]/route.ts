@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { errorResponse } from "@/lib/api";
 import { requireUser } from "@/lib/current-user";
 import { loadStoreSetting } from "@/lib/data";
+import { orderIsPaid } from "@/lib/order-status";
 import { renderInvoicePdf } from "@/lib/invoice-pdf";
 
 /** Unduh PDF invoice. Pelanggan hanya dapat mengunduh invoice miliknya sendiri. */
@@ -61,7 +62,9 @@ export async function GET(
       shippingFee: order.shippingFee,
       total: order.total,
       paymentMethod: order.payments[0]?.methodLabel ?? order.payments[0]?.method ?? "Virtual Account",
-      paymentStatus: order.payments[0]?.status ?? "PENDING",
+      paymentStatus: orderIsPaid({ status: order.status, paymentStatus: order.payments[0]?.status ?? null })
+        ? "SETTLEMENT"
+        : (order.payments[0]?.status ?? "PENDING"),
       shipment: order.shipment
         ? { courier: order.shipment.courier, service: order.shipment.service, resi: order.shipment.resi }
         : null,

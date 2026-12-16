@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   QrCode,
   Building2,
@@ -8,10 +8,20 @@ import {
   ExternalLink,
   Landmark,
   Copy,
+  RefreshCw,
 } from "lucide-react";
 import { showToast } from "@/components/ui/toast";
 import { formatRupiah } from "@/lib/format";
 import type { PaymentMethodView } from "@/lib/payment-methods";
+
+interface VaData {
+  bank: string;
+  accountNumber: string;
+  accountName: string;
+  instructions: string;
+  expiredAt?: string | null;
+  total: number;
+}
 
 const icons: Record<string, typeof QrCode> = {
   QRIS: QrCode,
@@ -36,10 +46,56 @@ export function PaymentChannels({
   currentStatus: string;
 }) {
   const [loading, setLoading] = useState(false);
+  const [checking, setChecking] = useState(false);
   const [selectedId, setSelectedId] = useState(methods[0]?.id ?? "");
-  const [va, setVa] = useState<{ bank: string; accountNumber: string; accountName: string; instructions: string; expiredAt?: string; total: number } | null>(null);
+  const [va, setVa] = useState<VaData | null>(null);
+  const [remaining, setRemaining] = useState("");
 
   const selected = methods.find((m) => m.id === selectedId);
+
+  // Tampilkan kembali nomor VA yang masih aktif setelah refresh atau login ulang
+  // agar pelanggan tidak perlu membuat transaksi baru (Bab 6 bagian P).
+  useEffect(() => {
+    if (currentStatus !== "PENDING") return;
+    let active = true;
+    void fetch(`/api/payment/status?orderNumber=${encodeURIComponent(orderNumber)}`)
+      .then((res) => res.json())
+      .then((data: { ok: boolean; va?: Omit<VaData, "total"> | null; total?: number; expiredAt?: string | null }) => {
+        if (!active || !data.ok || !data.va) return;
+        setVa({
+          bank: data.va.bank,
+          accountNumber: data.va.accountNumber,
+          accountName: data.va.accountName,
+          instructions: data.va.instructions,
+          expiredAt: data.expiredAt ?? null,
+          total: data.total ?? 0,
+        });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [orderNumber, currentStatus]);
+
+  // Hitung mundur batas pembayaran; tampil di layar pelanggan (Bab 6 bagian P).
+  const expiry = va?.expiredAt ? new Date(va.expiredAt).getTime() : null;
+  useEffect(() => {
+    if (!expiry) return;
+    const tick = () => {
+      const diff = expiry - Date.now();
+      if (diff <= 0) {
+        setRemaining("Waktu pembayaran sudah habis");
+        return;
+      }
+      const hours = Math.floor(diff / (60 * 60 * 1000));
+      const minutes = Math.floor((diff % (60 * 60 * 1000)) / (60 * 1000));
+      const seconds = Math.floor((diff % (60 * 1000)) / 1000);
+      setRemaining(`${hours} jam ${minutes} menit ${seconds} detik`);
+    };
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [expiry]);
 
   async function payGateway() {
     setLoading(true);
@@ -88,6 +144,30 @@ export function PaymentChannels({
       showToast("Gagal menyalin. Salin manual dari layar.", "error");
     }
   }
+
+  // Cek status pembayaran ke server. Bila sudah lunas, muat ulang halaman agar
+  // tampilan pembayaran berhasil muncul (Bab 6 bagian P).
+  const checkStatus = useCallback(async () => {
+    setChecking(true);
+    try {
+      const res = await fetch(`/api/payment/status?orderNumber=${encodeURIComponent(orderNumber)}`);
+      const data = (await res.json()) as { ok: boolean; paymentStatus?: string; orderStatus?: string };
+      if (!data.ok) {
+        showToast("Status pembayaran belum dapat diperiksa. Coba lagi.", "error");
+        return;
+      }
+      if (data.paymentStatus === "SETTLEMENT" || data.orderStatus === "PAID") {
+        showToast("Pembayaran berhasil. Memuat ulang halaman...", "success");
+        window.location.reload();
+        return;
+      }
+      showToast("Pembayaran belum kami terima. Selesaikan transfer lalu cek lagi.", "info");
+    } catch {
+      showToast("Koneksi terputus saat memeriksa status.", "error");
+    } finally {
+      setChecking(false);
+    }
+  }, [orderNumber]);
 
   if (currentStatus === "SETTLEMENT") {
     return (
@@ -169,14 +249,29 @@ export function PaymentChannels({
                   : "24 jam sejak dibuat"}
               </dd>
             </div>
+            {remaining ? (
+              <div className="flex justify-between">
+                <dt className="text-cocoa-500">Sisa waktu</dt>
+                <dd className="font-medium text-plum-700">{remaining}</dd>
+              </div>
+            ) : null}
           </dl>
           <p className="mt-3 flex items-start gap-2 text-xs text-cocoa-600">
             <Landmark aria-hidden="true" size={14} className="mt-0.5 text-plum-500" />
             {va.instructions}
           </p>
+          <button
+            type="button"
+            onClick={checkStatus}
+            disabled={checking}
+            className="btn btn-secondary mt-4"
+          >
+            <RefreshCw aria-hidden="true" size={16} className={checking ? "animate-spin" : ""} />
+            {checking ? "Memeriksa..." : "Cek Status Pembayaran"}
+          </button>
           <p className="mt-3 text-xs text-cocoa-500">
-            Status pembayaran diperbarui otomatis oleh gateway. Jangan menutup
-            halaman ini sebelum pembayaran selesai.
+            Status pembayaran diperbarui otomatis oleh gateway resmi. Kamu juga
+            dapat menekan Cek Status Pembayaran setelah transfer.
           </p>
         </div>
       ) : selected ? (

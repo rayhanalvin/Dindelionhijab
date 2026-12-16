@@ -48,7 +48,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, message: `Bank ${method.provider} belum didukung. Gunakan BCA, BNI, BRI, Mandiri, atau Permata.` }, { status: 400 });
     }
     if (!hasMidtransKey()) {
-      return NextResponse.json({ ok: false, message: "MIDTRANS_SERVER_KEY belum dikonfigurasi. VA produksi tidak dapat dibuat." }, { status: 503 });
+      // Pesan ramah untuk pelanggan: jangan bocorkan nama variabel lingkungan
+      // atau detail konfigurasi server (Bab 8, Bab 9).
+      return NextResponse.json(
+        { ok: false, message: "Pembayaran Virtual Account sedang disiapkan. Silakan hubungi Customer Care kami." },
+        { status: 503 },
+      );
     }
 
     const existing = await prisma.payment.findUnique({ where: { providerOrderId: order.orderNumber } });
