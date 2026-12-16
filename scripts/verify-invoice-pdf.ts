@@ -1,3 +1,5 @@
+import { readFile } from "fs/promises";
+import path from "path";
 import { renderInvoicePdf } from "../src/lib/invoice-pdf";
 
 /**
@@ -5,6 +7,8 @@ import { renderInvoicePdf } from "../src/lib/invoice-pdf";
  * benar-benar menghasilkan berkas PDF yang valid sebelum deploy.
  */
 async function main() {
+  const logoBuffer = await readFile(path.join(process.cwd(), "public", "logo.png"));
+  const logoSrc = `data:image/png;base64,${logoBuffer.toString("base64")}`;
   const pdf = await renderInvoicePdf({
     invoiceNumber: "INV-DH-TEST",
     orderNumber: "DH-TEST",
@@ -14,6 +18,7 @@ async function main() {
     customerEmail: "uji@example.com",
     customerPhone: "08123456789",
     address: "Jl. Uji No. 1, Kota Uji, Jawa Barat 40000",
+    logoSrc,
     store: { name: "Dindelion Hijab", address: "Alamat toko uji", whatsapp: "0812", email: "care@example.com" },
     items: [
       { name: "Pashmina Viscose Modal", colorName: "Dusty Rose", sku: "DH-PVM-DR-180", qty: 2, unitPrice: 129000, lineTotal: 258000 },

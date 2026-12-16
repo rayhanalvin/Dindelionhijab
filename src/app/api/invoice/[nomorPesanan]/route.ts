@@ -1,10 +1,25 @@
 import { NextResponse } from "next/server";
+import { readFile } from "fs/promises";
+import path from "path";
 import { prisma } from "@/lib/prisma";
 import { errorResponse } from "@/lib/api";
 import { requireUser } from "@/lib/current-user";
 import { loadStoreSetting } from "@/lib/data";
 import { orderIsPaid } from "@/lib/order-status";
 import { renderInvoicePdf } from "@/lib/invoice-pdf";
+
+/** Data URL logo toko untuk kop invoice; dibaca sekali lalu di-cache. */
+let logoCache: string | null | undefined;
+async function logoSrc(): Promise<string | null> {
+  if (logoCache !== undefined) return logoCache;
+  try {
+    const buffer = await readFile(path.join(process.cwd(), "public", "logo.png"));
+    logoCache = `data:image/png;base64,${buffer.toString("base64")}`;
+  } catch {
+    logoCache = null;
+  }
+  return logoCache;
+}
 
 /** Unduh PDF invoice. Pelanggan hanya dapat mengunduh invoice miliknya sendiri. */
 export async function GET(
@@ -42,6 +57,7 @@ export async function GET(
       customerEmail: order.user?.email ?? "",
       customerPhone: order.whatsapp,
       address: `${order.fullAddress}, ${order.city}, ${order.province} ${order.postalCode}`,
+      logoSrc: await logoSrc(),
       store: {
         name: store?.name ?? "Dindelion Hijab",
         address: store?.address ?? "",

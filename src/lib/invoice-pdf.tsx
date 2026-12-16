@@ -1,4 +1,4 @@
-import { Document, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
+import { Document, Image, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import { createElement } from "react";
 import { formatDateShort, formatRupiah } from "@/lib/format";
 
@@ -12,6 +12,7 @@ export interface InvoiceData {
   customerPhone: string;
   address: string;
   store: { name: string; address: string; whatsapp: string; email: string };
+  logoSrc?: string | null;
   items: { name: string; colorName: string; sku: string; qty: number; unitPrice: number; lineTotal: number }[];
   subtotal: number;
   discount: number;
@@ -32,6 +33,8 @@ const CREAM = "#FAF5EC";
 const styles = StyleSheet.create({
   page: { paddingTop: 36, paddingBottom: 36, paddingHorizontal: 40, backgroundColor: "#FFFFFF", fontSize: 10, color: COCOA, fontFamily: "Helvetica" },
   header: { flexDirection: "row", justifyContent: "space-between", borderBottomWidth: 2, borderBottomColor: PLUM, paddingBottom: 12 },
+  brandRow: { flexDirection: "row", alignItems: "center" },
+  logo: { width: 46, height: 46, borderRadius: 23, marginRight: 10 },
   brand: { fontSize: 20, color: PLUM, fontFamily: "Times-Roman" },
   brandSub: { fontSize: 9, color: COCOA, marginTop: 2 },
   invoiceLabel: { fontSize: 16, color: PLUM, textAlign: "right", fontFamily: "Times-Roman" },
@@ -68,14 +71,21 @@ function InvoiceDocument({ data }: { data: InvoiceData }) {
         { style: styles.header },
         createElement(
           View,
-          null,
-          createElement(Text, { style: styles.brand }, data.store.name),
-          createElement(Text, { style: styles.brandSub }, "Pashmina Viscose Modal"),
-          data.store.address ? createElement(Text, { style: styles.brandSub }, data.store.address) : null,
+          { style: styles.brandRow },
+          data.logoSrc
+            ? createElement(Image, { style: styles.logo, src: data.logoSrc })
+            : null,
           createElement(
-            Text,
-            { style: styles.brandSub },
-            [data.store.whatsapp ? `WA ${data.store.whatsapp}` : "", data.store.email].filter(Boolean).join("  |  "),
+            View,
+            null,
+            createElement(Text, { style: styles.brand }, data.store.name),
+            createElement(Text, { style: styles.brandSub }, "Pashmina Viscose Modal"),
+            data.store.address ? createElement(Text, { style: styles.brandSub }, data.store.address) : null,
+            createElement(
+              Text,
+              { style: styles.brandSub },
+              [data.store.whatsapp ? `WA ${data.store.whatsapp}` : "", data.store.email].filter(Boolean).join("  |  "),
+            ),
           ),
         ),
         createElement(
