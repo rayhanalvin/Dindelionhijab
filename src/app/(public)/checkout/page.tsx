@@ -197,7 +197,7 @@ function CheckoutForm() {
       setError("Pilih ekspedisi dulu.");
       return;
     }
-    if (!selectedPaymentMethodId) {
+    if (fulfillment === "DELIVERY" && !selectedPaymentMethodId) {
       setError("Pilih metode pembayaran yang aktif.");
       return;
     }
@@ -224,6 +224,11 @@ function CheckoutForm() {
     setLoading(false);
     if (!data.ok || !data.orderNumber) {
       setError(data.message ?? "Pesanan gagal dibuat. Coba lagi.");
+      return;
+    }
+    if (fulfillment === "PICKUP") {
+      showToast(`Pesanan ${data.orderNumber} dibuat. Ambil pesanan ke toko dan lakukan pembayaran saat pengambilan.`);
+      router.push(`/track-order/${encodeURIComponent(data.orderNumber)}`);
       return;
     }
     showToast(`Pesanan ${data.orderNumber} sudah dibuat. Selesaikan pembayaran sebelum 24 jam.`);
@@ -253,6 +258,14 @@ function CheckoutForm() {
             </div>
           </section>
 
+          {fulfillment === "PICKUP" ? (
+            <section className="card p-6">
+              <h2 className="text-xl">Pembayaran Saat Pengambilan</h2>
+              <p className="mt-3 text-sm text-cocoa-600">
+                Untuk Ambil di Toko, tidak ada pembayaran online atau transfer lanjutan. Lakukan pembayaran langsung saat pesanan diambil.
+              </p>
+            </section>
+          ) : (
           <section className="card p-6">
             <h2 className="text-xl">Metode Pembayaran</h2>
             {paymentMethods.length === 0 ? (
@@ -266,6 +279,11 @@ function CheckoutForm() {
                 ))}
               </div>
             )}
+          </section>
+          )}
+
+          <section className="card p-6">
+            <h2 className="text-xl">Metode Pengiriman</h2>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <button
                 type="button"
@@ -303,7 +321,7 @@ function CheckoutForm() {
           </section>
 
           <section className="card p-6">
-            <h2 className="text-xl">Metode Pengiriman</h2>
+            <h2 className="text-xl">Pilihan Ekspedisi</h2>
             <div className="mt-4 space-y-4">
               {fulfillment === "PICKUP" ? (
                 <p className="text-sm text-cocoa-600">

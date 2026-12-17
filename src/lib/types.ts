@@ -89,6 +89,7 @@ export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
 
 /** Label status yang menyesuaikan metode penerimaan (Kirim vs Ambil di Toko). */
 export const ORDER_STATUS_LABEL_PICKUP: Partial<Record<OrderStatus, string>> = {
+  PENDING_PAYMENT: "Menunggu Pengambilan",
   PACKED: "Siap Diambil",
   SHIPPED: "Siap Diambil",
   DELIVERED: "Sudah Diambil",

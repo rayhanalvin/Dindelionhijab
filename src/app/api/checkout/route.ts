@@ -20,19 +20,22 @@ export async function POST(request: Request) {
       );
     }
 
-    // Jangan buat pesanan yang tidak dapat dibayar. Beri informasi jelas bila
-    // metode pembayaran atau gateway belum lengkap (Bab 6 C dan P).
-    const readiness = await virtualAccountReady();
-    if (!readiness.ready) {
+    const body = (await request.json()) as Record<string, unknown>;
+    const input = checkoutSchema.parse(body);
+
+    // Pesanan Ambil di Toko tidak memerlukan metode gateway, dan pembayaran
+    // dikonfirmasi admin saat pelanggan datang membayar/menyelesaikan pesanan.
+    if (input.fulfillment !== "PICKUP") {
+      const readiness = await virtualAccountReady();
+      if (!readiness.ready) {
       const message =
         readiness.reason === "no-method"
           ? "Metode pembayaran Virtual Account belum tersedia. Silakan hubungi Customer Care kami."
           : "Pembayaran Virtual Account sedang disiapkan. Silakan hubungi Customer Care kami.";
-      return NextResponse.json({ ok: false, message }, { status: 409 });
+        return NextResponse.json({ ok: false, message }, { status: 409 });
+      }
     }
 
-    const body = (await request.json()) as Record<string, unknown>;
-    const input = checkoutSchema.parse(body);
 
     const bagItems = await prisma.bagItem.findMany({
       where: { userId: user.id, selected: true },
@@ -54,7 +57,9 @@ export async function POST(request: Request) {
     await notifyAdmins({
       type: "ORDER",
       title: `Pesanan baru ${result.result.orderNumber}`,
-      body: "Pesanan menunggu pembayaran sebelum 24 jam.",
+      body: input.fulfillment === "PICKUP"
+        ? "Pesanan Ambil di Toko menunggu diproses dan pembayaran saat pengambilan."
+        : "Pesanan menunggu pembayaran sebelum 24 jam.",
     });
     await sendOrderConfirmation(result.result.orderNumber);
 

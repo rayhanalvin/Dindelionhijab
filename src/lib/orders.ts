@@ -124,7 +124,7 @@ export async function createOrder(
             courierService: isPickup ? null : input.courierService,
             note: input.note || null,
             voucherCode: appliedCode,
-            paymentDueAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+            paymentDueAt: isPickup ? null : new Date(Date.now() + 24 * 60 * 60 * 1000),
             items: {
               create: lines.map((l) => ({
                 variantId: l.variantId,
@@ -137,6 +137,18 @@ export async function createOrder(
                 lineTotal: l.unitPrice * l.qty,
               })),
             },
+            payments: isPickup
+              ? {
+                  create: {
+                    provider: "store",
+                    providerOrderId: `PAYSTORE-${orderNumber}`,
+                    method: "PAY_AT_STORE",
+                    methodLabel: "Bayar Saat Ambil di Toko",
+                    status: "AWAITING_VERIFICATION",
+                    grossAmount: total,
+                  },
+                }
+              : undefined,
             shipment: isPickup
               ? undefined
               : {

@@ -3,6 +3,13 @@ import { notifyAdmins } from "@/lib/notify";
 import type { OrderStatus, Prisma } from "@prisma/client";
 
 /** Label status untuk notifikasi pelanggan dan timeline (Bab 6 bagian Q). */
+export const ORDER_STATUS_LABEL_PICKUP: Partial<Record<OrderStatus, string>> = {
+  PENDING_PAYMENT: "Menunggu Pengambilan",
+  PACKED: "Siap Diambil",
+  SHIPPED: "Siap Diambil",
+  DELIVERED: "Sudah Diambil",
+};
+
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   PENDING_PAYMENT: "Menunggu Pembayaran",
   PAID: "Pembayaran Terverifikasi",

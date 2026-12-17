@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Clock } from "lucide-react";
 import { CustomerPage } from "@/components/layout/customer-guard";
 import { StatusBadge } from "@/components/ui/badges";
@@ -41,6 +41,9 @@ export default async function PaymentPage({
     getActivePaymentMethods(),
   ]);
   if (!order) notFound();
+  if (order.fulfillment === "PICKUP") {
+    redirect(`/track-order/${encodeURIComponent(order.orderNumber)}`);
+  }
 
   const payment = order.payments[0];
   const paymentStatus = payment?.status ?? "PENDING";
