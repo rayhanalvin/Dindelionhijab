@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { MessageCircle, Send, X } from "lucide-react";
+import { MessageCircle, Paperclip, Send, X } from "lucide-react";
 import { useSession } from "@/lib/session";
 import { showToast } from "@/components/ui/toast";
 
@@ -10,6 +10,8 @@ interface ChatMessage {
   id: string;
   senderRole: "PELANGGAN" | "ADMIN";
   body: string;
+  mediaType: string;
+  mediaUrl: string;
   createdAt: string;
   mine: boolean;
 }
@@ -66,6 +68,31 @@ export function ChatWidget() {
   useEffect(() => {
     if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
   }, [messages]);
+
+  async function uploadMedia(file: File) {
+    setBusy(true);
+    const form = new FormData();
+    form.set("file", file);
+    const res = await fetch("/api/chat/media", { method: "POST", body: form });
+    const data = await res.json() as { ok: boolean; url?: string; mediaType?: string; message?: string };
+    if (!data.ok || !data.url) {
+      setBusy(false);
+      showToast(data.message ?? "Gagal mengunggah media.", "error");
+      return;
+    }
+    const sendRes = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ body: "", mediaUrl: data.url, mediaType: data.mediaType }),
+    });
+    setBusy(false);
+    const sent = await sendRes.json() as { ok: boolean; message?: string };
+    if (!sent.ok) {
+      showToast(sent.message ?? "Gagal mengirim media.", "error");
+      return;
+    }
+    await load();
+  }
 
   async function send() {
     const text = body.trim();
@@ -148,7 +175,10 @@ export function ChatWidget() {
                             : "border border-plum-100 bg-plum-50 text-cocoa-700"
                         }`}
                       >
-                        <p className="whitespace-pre-wrap break-words">{m.body}</p>
+                        {m.mediaUrl && m.mediaType === "IMAGE" ? <img src={m.mediaUrl} alt="Foto chat" className="mb-2 max-h-64 w-full rounded-[8px] object-cover" /> : null}
+                        {m.mediaUrl && m.mediaType === "AUDIO" ? <audio controls src={m.mediaUrl} className="mb-2 w-full" /> : null}
+                        {m.mediaUrl && m.mediaType === "VIDEO" ? <video controls src={m.mediaUrl} className="mb-2 max-h-64 w-full rounded-[8px]" /> : null}
+                        {m.body ? <p className="whitespace-pre-wrap break-words">{m.body}</p> : null}
                         <p className={`mt-1 text-[10px] ${m.mine ? "text-cream/70" : "text-cocoa-500"}`}>
                           {new Date(m.createdAt).toLocaleString("id-ID", {
                             timeZone: "Asia/Jakarta",
@@ -170,6 +200,10 @@ export function ChatWidget() {
                 }}
                 className="flex items-center gap-2 border-t border-plum-100 p-2"
               >
+                <label className="btn btn-secondary px-3 cursor-pointer" aria-label="Unggah media">
+                  <Paperclip aria-hidden="true" size={16} />
+                  <input type="file" accept="image/*,audio/*,video/*" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadMedia(file); event.currentTarget.value = ""; }} />
+                </label>
                 <input
                   value={body}
                   onChange={(e) => setBody(e.target.value)}

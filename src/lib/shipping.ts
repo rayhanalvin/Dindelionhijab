@@ -63,7 +63,7 @@ export async function buildShippingOptions(input: {
           courier: name,
           service: s.service,
           eta: s.eta,
-          cost: computeShipping(name, s.service, input.weightGram),
+          cost: computeShipping(name, s.service, input.weightGram, input.postalCode, input.city),
         };
       }),
     );

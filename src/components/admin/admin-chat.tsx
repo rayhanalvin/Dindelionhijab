@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Send, Trash2, User as UserIcon } from "lucide-react";
+import { Paperclip, Send, Trash2, User as UserIcon } from "lucide-react";
 import { showToast } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
 
@@ -18,6 +18,8 @@ interface ChatMessage {
   id: string;
   senderRole: "PELANGGAN" | "ADMIN";
   body: string;
+  mediaType: string;
+  mediaUrl: string;
   createdAt: string;
   mine: boolean;
 }
@@ -125,6 +127,32 @@ export function AdminChat() {
     setLoadingThread(true);
     await loadThread(id);
     await loadConversations();
+  }
+
+  async function uploadMedia(file: File) {
+    if (!activeId) return;
+    setBusy(true);
+    const form = new FormData();
+    form.set("file", file);
+    const upload = await fetch("/api/chat/media", { method: "POST", body: form });
+    const uploaded = await upload.json() as { ok: boolean; url?: string; mediaType?: string; message?: string };
+    if (!uploaded.ok || !uploaded.url) {
+      setBusy(false);
+      showToast(uploaded.message ?? "Gagal mengunggah media.", "error");
+      return;
+    }
+    const res = await fetch("/api/admin/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ conversationId: activeId, body: "", mediaUrl: uploaded.url, mediaType: uploaded.mediaType }),
+    });
+    setBusy(false);
+    const data = await res.json() as { ok: boolean; message?: string };
+    if (!data.ok) {
+      showToast(data.message ?? "Gagal mengirim media.", "error");
+      return;
+    }
+    await loadThread(activeId);
   }
 
   async function send() {
@@ -250,7 +278,10 @@ export function AdminChat() {
                         m.mine ? "bg-plum-600 text-cream" : "border border-plum-100 bg-plum-50 text-cocoa-700",
                       )}
                     >
-                      <p className="whitespace-pre-wrap break-words">{m.body}</p>
+                      {m.mediaUrl && m.mediaType === "IMAGE" ? <img src={m.mediaUrl} alt="Foto chat" className="mb-2 max-h-64 w-full rounded-[8px] object-cover" /> : null}
+                      {m.mediaUrl && m.mediaType === "AUDIO" ? <audio controls src={m.mediaUrl} className="mb-2 w-full" /> : null}
+                      {m.mediaUrl && m.mediaType === "VIDEO" ? <video controls src={m.mediaUrl} className="mb-2 max-h-64 w-full rounded-[8px]" /> : null}
+                      {m.body ? <p className="whitespace-pre-wrap break-words">{m.body}</p> : null}
                       <p className={cn("mt-1 text-[10px]", m.mine ? "text-cream/70" : "text-cocoa-500")}>
                         {new Date(m.createdAt).toLocaleString("id-ID", {
                           timeZone: "Asia/Jakarta",
@@ -273,6 +304,10 @@ export function AdminChat() {
               }}
               className="flex items-center gap-2 border-t border-plum-100 p-2"
             >
+              <label className="btn btn-secondary px-3 cursor-pointer" aria-label="Unggah media">
+                <Paperclip aria-hidden="true" size={16} />
+                <input type="file" accept="image/*,audio/*,video/*" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadMedia(file); event.currentTarget.value = ""; }} />
+              </label>
               <input
                 value={body}
                 onChange={(e) => setBody(e.target.value)}

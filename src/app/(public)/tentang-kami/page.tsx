@@ -16,7 +16,7 @@ export default async function TentangKamiPage() {
   const mission = (content.mission ?? "").split("|").filter(Boolean);
   const values = parsePairs(content.values, 4);
   const journey = parseTriples(content.journey);
-  const customAboutBlocks = Object.values(blocks).filter((block) => block.key.startsWith("custom:tentang-kami:"));
+  const customAboutBlocks = Object.values(blocks).filter((block) => block.key.startsWith("custom:/tentang-kami:") || block.key.startsWith("custom:tentang-kami:"));
 
   return (
     <>

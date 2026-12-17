@@ -119,7 +119,7 @@ export function SettingsForm({
         </div>
       </Card>
 
-      <Card title="Payment">
+      <Card title="Pengaturan Pembayaran">
         <p className="text-sm text-cocoa-500">
           Metode pembayaran dan rekening tujuan diatur di kartu Pengaturan
           Pembayaran, sehingga perubahan langsung tersinkronisasi ke Checkout dan
@@ -127,7 +127,7 @@ export function SettingsForm({
         </p>
       </Card>
 
-      <Card title="Shipping">
+      <Card title="Pengaturan Pengiriman">
         <p className="mb-3 text-xs text-cocoa-500">
           Ekspedisi yang diizinkan. Ongkir dihitung di server berdasarkan berat.
         </p>

@@ -15,7 +15,13 @@ export interface PaymentMethodView {
 /** Metode pembayaran aktif untuk halaman pelanggan (Bab 6 bagian C). */
 export async function getActivePaymentMethods(): Promise<PaymentMethodView[]> {
   const rows = await prisma.paymentMethod.findMany({
-    where: { isActive: true },
+    where: {
+      isActive: true,
+      OR: [
+        { type: { not: "VIRTUAL_ACCOUNT" } },
+        { provider: { in: ["BCA", "BNI", "BRI", "MANDIRI", "PERMATA"] } },
+      ],
+    },
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
   });
   return rows.map((r) => ({
@@ -49,7 +55,11 @@ export async function virtualAccountReady(): Promise<{
   reason: "ok" | "no-method" | "no-gateway";
 }> {
   const count = await prisma.paymentMethod.count({
-    where: { isActive: true, type: "VIRTUAL_ACCOUNT" },
+    where: {
+      isActive: true,
+      type: "VIRTUAL_ACCOUNT",
+      provider: { in: ["BCA", "BNI", "BRI", "MANDIRI", "PERMATA"] },
+    },
   });
   if (count === 0) return { ready: false, reason: "no-method" };
   if (!process.env.MIDTRANS_SERVER_KEY) return { ready: false, reason: "no-gateway" };

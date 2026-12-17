@@ -211,6 +211,8 @@ export function computeShipping(
   courier: string,
   service: string,
   weightGram: number,
+  postalCode?: string,
+  destinationCity?: string,
 ): number {
   const table: Record<string, number> = {
     "JNE|REG": 18000,
@@ -219,7 +221,11 @@ export function computeShipping(
   };
   const base = table[`${courier}|${service}`] ?? 20000;
   const extraKg = Math.max(0, Math.ceil(weightGram / 1000) - 1);
-  return base + extraKg * 8000;
+  const destination = `${destinationCity ?? ""} ${postalCode ?? ""}`.toUpperCase();
+  const longDistance = /LUAR|PAPUA|NTT|NTB|SULAWESI|KALIMANTAN|SUMATERA/.test(destination);
+  const mediumDistance = /JAWA BARAT|JAWA TIMUR|JAWA TENGAH|BANTEN|YOGYAKARTA/.test(destination);
+  const zoneSurcharge = longDistance ? 18000 : mediumDistance ? 6000 : 0;
+  return base + extraKg * 8000 + zoneSurcharge;
 }
 
 export { effectivePrice, stockAvailable };

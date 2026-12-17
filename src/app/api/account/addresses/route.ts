@@ -38,9 +38,11 @@ export async function PATCH(request: Request) {
     const user = await requireUser();
     const { id } = (await request.json()) as { id?: string };
     if (!id) return NextResponse.json({ ok: false, message: "id wajib ada." }, { status: 400 });
+    const owned = await prisma.address.findFirst({ where: { id, userId: user.id }, select: { id: true } });
+    if (!owned) return NextResponse.json({ ok: false, message: "Alamat tidak ditemukan." }, { status: 404 });
     await prisma.$transaction([
       prisma.address.updateMany({ where: { userId: user.id }, data: { isDefault: false } }),
-      prisma.address.update({ where: { id }, data: { isDefault: true } }),
+      prisma.address.update({ where: { id, userId: user.id }, data: { isDefault: true } }),
     ]);
     return ok({});
   } catch (error) {

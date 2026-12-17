@@ -72,6 +72,27 @@ export async function POST(request: Request) {
       });
     }
 
+    if (existing?.status === "PENDING" && !existing.accountNumber) {
+      return NextResponse.json(
+        { ok: false, message: "Nomor pembayaran sedang dibuat. Coba lagi beberapa saat." },
+        { status: 409 },
+      );
+    }
+
+    await prisma.payment.upsert({
+      where: { providerOrderId: order.orderNumber },
+      update: { status: "PENDING", grossAmount: order.total },
+      create: {
+        orderId: order.id,
+        provider: "midtrans",
+        providerOrderId: order.orderNumber,
+        method: `VIRTUAL_ACCOUNT_${bank}`,
+        methodLabel: normalizedProvider,
+        status: "PENDING",
+        grossAmount: order.total,
+      },
+    });
+
     const charge = await createVirtualAccount({
       orderId: order.orderNumber,
       grossAmount: order.total,
@@ -86,7 +107,14 @@ export async function POST(request: Request) {
       })),
     });
     if (!charge.ok || !charge.accountNumber) {
-      return NextResponse.json({ ok: false, message: charge.message ?? "Gagal membuat Virtual Account." }, { status: 502 });
+      await prisma.payment.update({
+        where: { providerOrderId: order.orderNumber },
+        data: { status: "FAILED" },
+      }).catch(() => undefined);
+      return NextResponse.json(
+        { ok: false, message: "Nomor pembayaran belum dapat dibuat. Silakan coba lagi atau hubungi Customer Care." },
+        { status: 502 },
+      );
     }
 
     const payment = await prisma.payment.upsert({

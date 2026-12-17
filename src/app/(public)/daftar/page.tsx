@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AuthCard, Field, FormError, GoogleButton, SubmitRow, useFormSubmit } from "@/components/auth/auth-form";
 import { showToast } from "@/components/ui/toast";
-import { signIn } from "@/lib/session";
 
 const usernamePattern = /^[a-z0-9_]{3,20}$/;
 
@@ -49,16 +48,8 @@ export default function DaftarPage() {
       setGlobalError(data.message ?? "Pendaftaran gagal. Coba lagi.");
       return;
     }
-    // Akun langsung aktif: masuk memakai username dan password yang baru dibuat,
-    // tanpa dialihkan ke verifikasi email (revisi).
-    const result = await signIn("credentials", { identifier: username, password, redirect: false });
-    if (!result || result.error) {
-      showToast("Akun dibuat. Silakan masuk.");
-      router.push("/login");
-      return;
-    }
-    showToast("Akun dibuat. Kamu sudah masuk.");
-    router.push("/");
+    showToast("Pendaftaran berhasil. Masuk memakai username dan password baru.");
+    router.replace(`/login?identifier=${encodeURIComponent(username)}`);
     router.refresh();
   });
   return (

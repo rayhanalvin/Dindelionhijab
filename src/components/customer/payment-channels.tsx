@@ -40,14 +40,16 @@ export function PaymentChannels({
   orderNumber,
   methods,
   currentStatus,
+  initialPaymentMethodId = "",
 }: {
   orderNumber: string;
   methods: PaymentMethodView[];
   currentStatus: string;
+  initialPaymentMethodId?: string;
 }) {
   const [loading, setLoading] = useState(false);
   const [checking, setChecking] = useState(false);
-  const [selectedId, setSelectedId] = useState(methods[0]?.id ?? "");
+  const [selectedId, setSelectedId] = useState(methods.find((method) => method.id === initialPaymentMethodId)?.id ?? methods[0]?.id ?? "");
   const [va, setVa] = useState<VaData | null>(null);
   const [remaining, setRemaining] = useState("");
 
@@ -237,6 +239,10 @@ export function PaymentChannels({
             </button>
           </p>
           <dl className="mt-3 space-y-2 text-sm text-cocoa-600">
+            <div className="flex justify-between">
+              <dt className="text-cocoa-500">Nama bank</dt>
+              <dd>{va.bank}</dd>
+            </div>
             <div className="flex justify-between">
               <dt className="text-cocoa-500">Nominal</dt>
               <dd>{formatRupiah(va.total)}</dd>

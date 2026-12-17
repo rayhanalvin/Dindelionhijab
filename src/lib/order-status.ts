@@ -7,7 +7,7 @@ export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   PENDING_PAYMENT: "Menunggu Pembayaran",
   PAID: "Pembayaran Terverifikasi",
   PROCESSING: "Pesanan Diproses",
-  PACKED: "Siap Dikirim",
+  PACKED: "Pesanan Dikemas",
   SHIPPED: "Dalam Pengiriman",
   DELIVERED: "Pesanan Diterima",
   COMPLETED: "Pesanan Selesai",

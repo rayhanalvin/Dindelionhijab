@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Trash2, Save } from "lucide-react";
+import { Plus, Trash2, Save, Upload } from "lucide-react";
 import { Card } from "@/components/admin/admin-ui";
 import { Field } from "@/components/auth/auth-form";
 import { Dropdown } from "@/components/ui/dropdown";
@@ -122,6 +122,21 @@ export function PaymentMethodsManager({ methods }: { methods: PaymentMethodRow[]
     showToast(next ? "Metode diaktifkan." : "Metode dinonaktifkan.");
   }
 
+  async function uploadLogo(row: PaymentMethodRow, file: File) {
+    setBusy(true);
+    const form = new FormData();
+    form.set("file", file);
+    const res = await fetch("/api/admin/upload", { method: "POST", body: form });
+    const data = await res.json() as { ok: boolean; url?: string; message?: string };
+    setBusy(false);
+    if (!data.ok || !data.url) {
+      showToast(data.message ?? "Gagal mengunggah logo.", "error");
+      return;
+    }
+    update(row.id, { logoUrl: data.url });
+    showToast("Logo terunggah. Tekan Simpan untuk menyimpan.");
+  }
+
   async function removeRow(id: string) {
     setBusy(true);
     const res = await fetch("/api/admin/payment-methods", {
@@ -170,10 +185,26 @@ export function PaymentMethodsManager({ methods }: { methods: PaymentMethodRow[]
                   onChange={(v) => update(row.id, { type: v })}
                   options={TYPE_OPTIONS}
                 />
-                <Field id={`prov-${row.id}`} label="Nama bank / penyedia" value={row.provider} onChange={(v) => update(row.id, { provider: v })} />
+                {row.type === "VIRTUAL_ACCOUNT" ? (
+                  <Dropdown
+                    label="Bank Virtual Account"
+                    value={VA_BANKS.includes(row.provider.toUpperCase()) ? row.provider.toUpperCase() : "BCA"}
+                    onChange={(v) => update(row.id, { provider: v })}
+                    options={VA_BANKS.map((bank) => ({ value: bank, label: bank }))}
+                  />
+                ) : (
+                  <Field id={`prov-${row.id}`} label="Nama penyedia" value={row.provider} onChange={(v) => update(row.id, { provider: v })} />
+                )}
                 <Field id={`acc-${row.id}`} label="Nomor rekening / tujuan" value={row.accountNumber} onChange={(v) => update(row.id, { accountNumber: v })} />
                 <Field id={`own-${row.id}`} label="Nama pemilik rekening" value={row.accountName} onChange={(v) => update(row.id, { accountName: v })} />
-                <Field id={`logo-${row.id}`} label="Logo (URL, opsional)" value={row.logoUrl} onChange={(v) => update(row.id, { logoUrl: v })} />
+                <div>
+                  <Field id={`logo-${row.id}`} label="Logo metode (URL atau unggah)" value={row.logoUrl} onChange={(v) => update(row.id, { logoUrl: v })} />
+                  <label className="btn btn-secondary mt-2 inline-flex cursor-pointer items-center gap-2">
+                    <Upload aria-hidden="true" size={16} />
+                    Unggah Logo
+                    <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" disabled={busy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadLogo(row, file); event.currentTarget.value = ""; }} />
+                  </label>
+                </div>
                 <Field id={`inst-${row.id}`} label="Instruksi pembayaran" value={row.instructions} onChange={(v) => update(row.id, { instructions: v })} />
               </div>
               <div className="mt-3 flex flex-wrap items-center justify-between gap-3">

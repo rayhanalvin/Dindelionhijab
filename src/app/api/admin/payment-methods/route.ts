@@ -5,6 +5,22 @@ import { requireAdmin } from "@/lib/current-user";
 import { paymentMethodSchema } from "@/lib/validation";
 import { z } from "zod";
 
+const SUPPORTED_VA_BANKS = ["BCA", "BNI", "BRI", "MANDIRI", "PERMATA"];
+
+function validatePaymentMethod(data: {
+  type: string;
+  provider: string;
+  isActive: boolean;
+}) {
+  if (data.type === "VIRTUAL_ACCOUNT") {
+    const provider = data.provider.trim().toUpperCase();
+    if (!SUPPORTED_VA_BANKS.includes(provider)) {
+      return "Bank Virtual Account harus BCA, BNI, BRI, Mandiri, atau Permata.";
+    }
+  }
+  return null;
+}
+
 /**
  * Kelola metode pembayaran dan rekening tujuan (Bab 6 bagian C).
  * Admin dapat menambah, mengubah, menghapus, serta mengaktifkan atau
@@ -27,7 +43,13 @@ export async function POST(request: Request) {
   try {
     const admin = await requireAdmin();
     const data = paymentMethodSchema.parse(await request.json());
-    const method = await prisma.paymentMethod.create({ data });
+    const validationMessage = validatePaymentMethod(data);
+    if (validationMessage) {
+      return NextResponse.json({ ok: false, message: validationMessage }, { status: 400 });
+    }
+    const method = await prisma.paymentMethod.create({
+      data: { ...data, provider: data.provider.trim().toUpperCase() },
+    });
     await prisma.auditLog.create({
       data: {
         actorId: admin.id,
@@ -54,7 +76,24 @@ export async function PATCH(request: Request) {
   try {
     const admin = await requireAdmin();
     const { id, patch } = patchSchema.parse(await request.json());
-    const method = await prisma.paymentMethod.update({ where: { id }, data: patch });
+    const existing = await prisma.paymentMethod.findUnique({ where: { id } });
+    if (!existing) {
+      return NextResponse.json({ ok: false, message: "Metode pembayaran tidak ditemukan." }, { status: 404 });
+    }
+    const merged = { ...existing, ...patch };
+    const validationMessage = validatePaymentMethod({
+      type: merged.type,
+      provider: merged.provider,
+      isActive: merged.isActive,
+    });
+    if (validationMessage) {
+      return NextResponse.json({ ok: false, message: validationMessage }, { status: 400 });
+    }
+    const normalizedPatch = {
+      ...patch,
+      ...(typeof patch.provider === "string" ? { provider: patch.provider.trim().toUpperCase() } : {}),
+    };
+    const method = await prisma.paymentMethod.update({ where: { id }, data: normalizedPatch });
     await prisma.auditLog.create({
       data: {
         actorId: admin.id,

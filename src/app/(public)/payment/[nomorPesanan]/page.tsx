@@ -9,6 +9,7 @@ import { getActivePaymentMethods } from "@/lib/payment-methods";
 import { prisma } from "@/lib/prisma";
 import { formatRupiah } from "@/lib/format";
 import { PAYMENT_STATUS_LABEL } from "@/lib/types";
+import { requireUser } from "@/lib/current-user";
 
 export const dynamic = "force-dynamic";
 
@@ -20,14 +21,21 @@ export const metadata: Metadata = {
 
 export default async function PaymentPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ nomorPesanan: string }>;
+  searchParams: Promise<{ paymentMethodId?: string }>;
 }) {
   const { nomorPesanan } = await params;
+  const query = await searchParams;
   const decoded = decodeURIComponent(nomorPesanan);
+  const user = await requireUser();
   const [order, methods] = await Promise.all([
-    prisma.order.findUnique({
-      where: { orderNumber: decoded },
+    prisma.order.findFirst({
+      where: {
+        orderNumber: decoded,
+        ...(user.role === "ADMIN" ? {} : { userId: user.id }),
+      },
       include: { payments: { orderBy: { createdAt: "desc" }, take: 1 } },
     }),
     getActivePaymentMethods(),
@@ -65,6 +73,7 @@ export default async function PaymentPage({
 
           <PaymentChannels
             orderNumber={order.orderNumber}
+            initialPaymentMethodId={query.paymentMethodId ?? ""}
             methods={methods.filter((method) => method.type === "VIRTUAL_ACCOUNT")}
             currentStatus={paymentStatus}
           />

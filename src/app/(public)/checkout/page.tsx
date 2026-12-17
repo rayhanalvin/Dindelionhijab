@@ -47,10 +47,67 @@ function CheckoutForm() {
   const [loading, setLoading] = useState(false);
   const [voucherDiscount, setVoucherDiscount] = useState(0);
   const [voucherMessage, setVoucherMessage] = useState("");
+  const [availableVouchers, setAvailableVouchers] = useState<Array<{ code: string; type: "PERSEN" | "NOMINAL"; value: number; minSpend: number }>>([]);
+  const [addressMode, setAddressMode] = useState<"MAIN" | "NEW">("MAIN");
+  const [paymentMethods, setPaymentMethods] = useState<Array<{ id: string; provider: string; type: string }>>([]);
+  const [selectedPaymentMethodId, setSelectedPaymentMethodId] = useState("");
 
   useEffect(() => {
     void reload();
   }, [reload]);
+
+  useEffect(() => {
+    let active = true;
+    void fetch("/api/account/addresses")
+      .then((res) => res.json())
+      .then((data: { ok: boolean; items?: Array<{ recipientName: string; whatsapp: string; province: string; city: string; district: string; postalCode: string; fullAddress: string; isDefault: boolean }> }) => {
+        if (!active) return;
+        const main = data.items?.find((item) => item.isDefault) ?? data.items?.[0];
+        if (!main) {
+          setAddressMode("NEW");
+          return;
+        }
+        setName(main.recipientName);
+        setWhatsapp(main.whatsapp);
+        setProvince(main.province);
+        setCity(main.city);
+        setPostal(main.postalCode);
+        setAddress(main.fullAddress);
+      })
+      .catch(() => setAddressMode("NEW"));
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void fetch("/api/vouchers/available")
+      .then((res) => res.json())
+      .then((data: { ok: boolean; vouchers?: typeof availableVouchers }) => {
+        if (active && data.ok) setAvailableVouchers(data.vouchers ?? []);
+      })
+      .catch(() => setAvailableVouchers([]));
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void fetch("/api/payment/methods")
+      .then((res) => res.json())
+      .then((data: { ok: boolean; methods?: Array<{ id: string; provider: string; type: string }> }) => {
+        if (!active) return;
+        const methods = data.methods ?? [];
+        setPaymentMethods(methods);
+        setSelectedPaymentMethodId(methods[0]?.id ?? "");
+      })
+      .catch(() => setPaymentMethods([]));
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -140,6 +197,10 @@ function CheckoutForm() {
       setError("Pilih ekspedisi dulu.");
       return;
     }
+    if (!selectedPaymentMethodId) {
+      setError("Pilih metode pembayaran yang aktif.");
+      return;
+    }
     setLoading(true);
     const res = await fetch("/api/checkout", {
       method: "POST",
@@ -166,7 +227,7 @@ function CheckoutForm() {
       return;
     }
     showToast(`Pesanan ${data.orderNumber} sudah dibuat. Selesaikan pembayaran sebelum 24 jam.`);
-    router.push(`/payment/${encodeURIComponent(data.orderNumber)}`);
+    router.push(`/payment/${encodeURIComponent(data.orderNumber)}?paymentMethodId=${encodeURIComponent(selectedPaymentMethodId)}`);
   }
 
   return (
@@ -175,6 +236,10 @@ function CheckoutForm() {
         <div className="space-y-6">
           <section className="card p-6">
             <h2 className="text-xl">Identitas Penerima</h2>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <button type="button" onClick={() => { setAddressMode("MAIN"); void fetch("/api/account/addresses").then((res) => res.json()).then((data: { ok: boolean; items?: Array<{ recipientName: string; whatsapp: string; province: string; city: string; postalCode: string; fullAddress: string; isDefault: boolean }> }) => { const main = data.items?.find((item) => item.isDefault) ?? data.items?.[0]; if (main) { setName(main.recipientName); setWhatsapp(main.whatsapp); setProvince(main.province); setCity(main.city); setPostal(main.postalCode); setAddress(main.fullAddress); } }); }} aria-pressed={addressMode === "MAIN"} className={`rounded-[12px] border p-3 text-left text-sm ${addressMode === "MAIN" ? "border-plum-600 bg-plum-50" : "border-plum-100"}`}>Gunakan Alamat Utama</button>
+              <button type="button" onClick={() => { setAddressMode("NEW"); setName(""); setWhatsapp(""); setProvince(""); setCity(""); setPostal(""); setAddress(""); }} aria-pressed={addressMode === "NEW"} className={`rounded-[12px] border p-3 text-left text-sm ${addressMode === "NEW" ? "border-plum-600 bg-plum-50" : "border-plum-100"}`}>Masukkan Alamat Baru</button>
+            </div>
             <div className="mt-4 space-y-4">
               {error ? <FormError message={error} /> : null}
               <Field id="nama" label="Nama penerima" value={name} onChange={setName} required />
@@ -189,7 +254,18 @@ function CheckoutForm() {
           </section>
 
           <section className="card p-6">
-            <h2 className="text-xl">Metode Penerimaan</h2>
+            <h2 className="text-xl">Metode Pembayaran</h2>
+            {paymentMethods.length === 0 ? (
+              <p className="mt-3 text-sm text-cocoa-600">Metode pembayaran aktif belum tersedia.</p>
+            ) : (
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                {paymentMethods.map((method) => (
+                  <button key={method.id} type="button" onClick={() => setSelectedPaymentMethodId(method.id)} aria-pressed={selectedPaymentMethodId === method.id} className={`rounded-[12px] border p-3 text-left text-sm ${selectedPaymentMethodId === method.id ? "border-plum-600 bg-plum-50" : "border-plum-100"}`}>
+                    {method.provider}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <button
                 type="button"
@@ -227,7 +303,7 @@ function CheckoutForm() {
           </section>
 
           <section className="card p-6">
-            <h2 className="text-xl">Ekspedisi</h2>
+            <h2 className="text-xl">Metode Pengiriman</h2>
             <div className="mt-4 space-y-4">
               {fulfillment === "PICKUP" ? (
                 <p className="text-sm text-cocoa-600">
@@ -256,6 +332,20 @@ function CheckoutForm() {
           <section className="card p-6">
             <h2 className="text-xl">Voucher dan Catatan</h2>
             <div className="mt-4 space-y-4">
+              {availableVouchers.length > 0 ? (
+                <Dropdown
+                  label="Pilih voucher tersedia"
+                  value={voucherCode}
+                  onChange={(code) => {
+                    setVoucherCode(code.toUpperCase());
+                    if (!code) {
+                      setVoucherDiscount(0);
+                      setVoucherMessage("");
+                    }
+                  }}
+                  options={[{ value: "", label: "Tidak memakai voucher" }, ...availableVouchers.map((voucher) => ({ value: voucher.code, label: `${voucher.code} - ${voucher.type === "NOMINAL" ? formatRupiah(voucher.value) : `${voucher.value}%`}` }))]}
+                />
+              ) : null}
               <Field
                 id="voucher"
                 label="Kode voucher"

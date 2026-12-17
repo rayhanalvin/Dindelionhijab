@@ -18,7 +18,7 @@ export default async function HomePage() {
   const [featured, collections, content, blocks, slides, store, runningImages] = await Promise.all([listFeaturedProducts(), listCollections(), loadContent(), loadContentBlocks(), loadHeroSlides(), loadStoreSetting(), loadRunningImages()]);
 
   const publishedCollections = collections.filter((c) => c.status === "PUBLISHED");
-  const customHomeBlocks = Object.values(blocks).filter((block) => block.key.startsWith("custom:home:"));
+  const customHomeBlocks = Object.values(blocks).filter((block) => block.key.startsWith("custom:/:") || block.key.startsWith("custom:home:"));
 
   const reviews = await prisma.review.findMany({
     where: { isApproved: true },

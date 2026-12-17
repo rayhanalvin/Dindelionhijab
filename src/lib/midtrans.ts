@@ -38,6 +38,43 @@ export function hasMidtransKey(): boolean {
   return Boolean(process.env.MIDTRANS_SERVER_KEY);
 }
 
+export async function getMidtransTransactionStatus(orderId: string): Promise<{
+  ok: boolean;
+  transactionStatus?: string;
+  fraudStatus?: string;
+  grossAmount?: number;
+  transactionId?: string;
+  message?: string;
+}> {
+  const serverKey = process.env.MIDTRANS_SERVER_KEY;
+  if (!serverKey) return { ok: false, message: "Pembayaran gateway belum siap." };
+  const auth = Buffer.from(`${serverKey}:`).toString("base64");
+  try {
+    const res = await fetch(midtransCoreUrl(`/${encodeURIComponent(orderId)}/status`), {
+      method: "GET",
+      headers: { Accept: "application/json", Authorization: `Basic ${auth}` },
+      cache: "no-store",
+    });
+    const data = await res.json() as {
+      transaction_status?: string;
+      fraud_status?: string;
+      gross_amount?: string;
+      transaction_id?: string;
+      status_message?: string;
+    };
+    if (!res.ok) return { ok: false, message: data.status_message ?? "Status pembayaran belum dapat diperiksa." };
+    return {
+      ok: true,
+      transactionStatus: data.transaction_status,
+      fraudStatus: data.fraud_status,
+      grossAmount: data.gross_amount ? Number(data.gross_amount) : undefined,
+      transactionId: data.transaction_id,
+    };
+  } catch {
+    return { ok: false, message: "Status pembayaran belum dapat diperiksa." };
+  }
+}
+
 export interface SnapResult {
   ok: boolean;
   token?: string;
@@ -125,8 +162,8 @@ export async function createVirtualAccount(params: {
       expiredAt,
       raw: data,
     };
-  } catch (error) {
-    return { ok: false, message: error instanceof Error ? error.message : "Gagal menghubungi Midtrans." };
+  } catch {
+    return { ok: false, message: "Layanan pembayaran sementara tidak dapat dijangkau. Silakan coba lagi." };
   }
 }
 

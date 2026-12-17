@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import { prisma } from "@/lib/prisma";
 import type { Role } from "@prisma/client";
 
 export interface CurrentUser {
@@ -36,6 +37,14 @@ export async function requireUser(): Promise<CurrentUser> {
 
 export async function requireAdmin(): Promise<CurrentUser> {
   const user = await getCurrentUser();
-  if (!user || user.role !== "ADMIN") throw new Error("FORBIDDEN");
-  return user;
+  if (!user) throw new Error("FORBIDDEN");
+
+  // Peran akses selalu diverifikasi dari database pada setiap permintaan.
+  // Isi token lama atau sesi yang belum disegarkan tidak boleh menetapkan hak admin.
+  const account = await prisma.user.findUnique({
+    where: { id: user.id },
+    select: { role: true },
+  });
+  if (!account || account.role !== "ADMIN") throw new Error("FORBIDDEN");
+  return { ...user, role: account.role };
 }

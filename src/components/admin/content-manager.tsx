@@ -21,24 +21,12 @@ export interface ContentRow {
 }
 
 const TARGET_OPTIONS = [
-  { value: "/", label: "Publik - Home" },
-  { value: "/tentang-kami", label: "Publik - Tentang Kami" },
-  { value: "/explore", label: "Publik - Product Details" },
-  { value: "/explore/style-guide", label: "Publik - Style Guide" },
-  { value: "/explore/collections", label: "Publik - Collections" },
-  { value: "/customer-care", label: "Publik - Customer Care" },
-  { value: "/bag", label: "Pelanggan - Shopping Bag" },
-  { value: "/track-order", label: "Pelanggan - Track Order" },
-  { value: "/akun", label: "Pelanggan - Ringkasan" },
-  { value: "/akun/profil", label: "Pelanggan - My Profile" },
-  { value: "/akun/chat", label: "Pelanggan - Chat Admin" },
-  { value: "/akun/pesanan", label: "Pelanggan - My Orders" },
-  { value: "/akun/pembayaran", label: "Pelanggan - Pembayaran" },
-  { value: "/akun/wishlist", label: "Pelanggan - Wishlist" },
-  { value: "/akun/alamat", label: "Pelanggan - My Addresses" },
-  { value: "/akun/ulasan", label: "Pelanggan - My Reviews" },
-  { value: "/akun/voucher", label: "Pelanggan - My Vouchers" },
-  { value: "/akun/return-refund", label: "Pelanggan - Return & Refund" },
+  { value: "/", label: "Home" },
+  { value: "/tentang-kami", label: "Tentang Kami" },
+  { value: "/explore", label: "Produk Kami - Product Details" },
+  { value: "/explore/style-guide", label: "Produk Kami - Style Guides" },
+  { value: "/explore/collections", label: "Produk Kami - Collections" },
+  { value: "/customer-care", label: "Customer Care" },
 ];
 
 const LAYOUT_OPTIONS = [

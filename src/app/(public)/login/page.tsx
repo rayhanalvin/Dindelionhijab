@@ -19,7 +19,7 @@ function LoginForm() {
   const params = useSearchParams();
   const from = params.get("dari");
   const oauthError = params.get("error");
-  const [identifier, setIdentifier] = useState("");
+  const [identifier, setIdentifier] = useState(params.get("identifier") ?? "");
   const [password, setPassword] = useState("");
   const [error, setError] = useState(
     oauthError

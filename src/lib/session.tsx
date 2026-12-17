@@ -42,8 +42,9 @@ export function useSession(): {
 
   const logout = useCallback(async () => {
     await signOut({ redirect: false });
-    router.push("/");
+    router.replace("/");
     router.refresh();
+    window.setTimeout(() => window.location.replace("/"), 50);
   }, [router]);
 
   const user: AppSessionUser | null = data?.user

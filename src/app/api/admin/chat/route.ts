@@ -90,12 +90,12 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const admin = await requireAdmin();
-    const { conversationId, body } = (await request.json()) as { conversationId?: string; body?: string };
+    const { conversationId, body, mediaType, mediaUrl } = (await request.json()) as { conversationId?: string; body?: string; mediaType?: string; mediaUrl?: string };
     const text = (body ?? "").trim();
     if (!conversationId) {
       return NextResponse.json({ ok: false, message: "conversationId wajib ada." }, { status: 400 });
     }
-    if (text.length === 0) {
+    if (text.length === 0 && !mediaUrl) {
       return NextResponse.json({ ok: false, message: "Tulis pesan dulu." }, { status: 400 });
     }
     if (text.length > 1000) {
@@ -113,6 +113,8 @@ export async function POST(request: Request) {
         senderId: admin.id,
         senderRole: "ADMIN",
         body: text,
+        mediaType: mediaUrl ? (mediaType?.toUpperCase().startsWith("VIDEO") ? "VIDEO" : mediaType?.toUpperCase().startsWith("AUDIO") ? "AUDIO" : "IMAGE") : "TEXT",
+        mediaUrl: mediaUrl ?? "",
       },
     });
     await prisma.conversation.update({
